@@ -40,21 +40,28 @@ _extensions/notebook/
     utility-classes.scss
     callouts.scss
     panels.scss
-  tooltips.html
-  url-filter.lua
-  qbld.mak
-  tools/qlv
+  filters/              # Lua filters that run at render time
+    url-filter.lua
+  includes/             # HTML added to every page
+    tooltips.html
+  images/               # images the styles use
+    shouting.png
+  tools/                # programs run by hand
+    qbld.mak
+    qlv
 ```
+
+Quarto requires `_extension.yml` at the top. Everything else is grouped by what it does.
 
 A site selects it with `format: notebook-html`. It requires Quarto 1.9 or later.
 
-`_extension.yml` carries `theme`, `filters`, `include-after-body: tooltips.html`, `link-external-newwindow: true`, `link-external-icon` and `embed-resources: false`.
+`_extension.yml` carries `theme`, `filters`, `include-after-body: includes/tooltips.html`, `link-external-newwindow: true`, `link-external-icon` and `embed-resources: false`.
 
 ### Styles
 
 - The source is sps-622's `styles/`. Its `site.scss` holds shared rules, so it becomes `chrome.scss`, with the hard-coded sidebar-title values moved to `settings.scss`.
 - `settings.scss` is new. sps-622 has no `!default` variables today.
-- `.shouting` in `callouts.scss` loads `images/shouting.png` from the site. The extension has to supply that image itself.
+- `.shouting` in `callouts.scss` loads `images/shouting.png` from the site. The extension has to supply that image itself, from its `images/`.
 - Do not name a layer after a Bootstrap partial (`utilities`, `helpers`, `variables`, `mixins`, ...). Bootstrap's `@import` picks it up and the build fails.
 
 ### Per-site settings
@@ -88,7 +95,7 @@ Sidebar links in `_quarto.yml` are covered by neither and keep `target: _blank` 
 | `qbld`, `qclean`, `qscrub` | Retire; `qbld.mak` replaces them |
 | `pyenvaudit` | Stays in `machine`; it is not Quarto-specific |
 
-Each site keeps a one-line `qbld.mak` that includes `_extensions/celsasser/notebook/qbld.mak`, so `make -f qbld.mak site` works as it does today. Installing from a local clone uses `_extensions/notebook/` instead, which matters when testing unpublished changes.
+Each site keeps a one-line `qbld.mak` that includes `_extensions/celsasser/notebook/tools/qbld.mak`, so `make -f qbld.mak site` works as it does today. Installing from a local clone uses `_extensions/notebook/` instead, which matters when testing unpublished changes.
 
 Changes `qbld.mak` needs:
 
