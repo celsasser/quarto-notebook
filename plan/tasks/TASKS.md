@@ -86,3 +86,9 @@ sps-605's site is gone. Point its links in the sidebar, the glossary and the mat
 ### Test
 1. In sps-622, run `git grep sps-605-notes -- '*.qmd' '*.yml'`: expect no results.
 2. Open each replacement link: expect the matching topic, not a 404.
+
+## [x] fix(sps-622): Repair broken links
+Eight links point at headings that were renamed or leave off `.qmd`, and `pca.qmd` shows a figure that was never added. They predate the extension.
+
+### Test
+1. In sps-622, run `make -f qbld.mak links`: expect no broken links and exit code 0.
