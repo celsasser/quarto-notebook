@@ -1,3 +1,21 @@
+# Milestone v0.3
+
+## [ ] refactor(styles): Settle the list of callouts
+Add the callouts that several sites need and remove the ones that nobody uses. Decide them as each site is converted, since its pages change then anyway.
+
+### Details
+Uses across all eleven sites, counted on 2026-12-30:
+
+- **Remove `panel-h2` to `panel-h6`**: 20 uses, nearly all on the `styles.qmd` test pages of math, ucsd-appdsp and ucsd-sigsys. The only real pages are `introduction.qmd` in llms and `sp-audio.qmd` in math. `panel-hd` has 19 uses and looks the same as `panel-h5`, so it stays.
+- **Merge math's `proof1` with `proof-ce`**: 103 uses against 4. Both names avoid a clash with Quarto's own `.proof`. They look different today, so pick one look.
+- **Add**: `analysis` (23 uses, 3 sites), `dive` (16, 2 sites), `failure` (6, 2 sites), `brat` (4, 2 sites).
+- **Decide**: `enlighten` (37, math), `interpretation` (8, sps-602), `gossip` (7, sps-602), `algorithm` (3, sps-624), `tldr` (2, sps-624), `quote` and `reminder` (1 each, language), `important` (1, ucsd-appdsp).
+- **Keep the plurals** (`definitions`, `examples`). They differ from the singular only in title, but cost one line each.
+
+### Test
+1. Run `bin/notebooks audit all`: expect "undefined classes: none" for every site, apart from styles that were deliberately left in a site.
+2. Search every site's pages for a removed name: expect no results.
+
 # Backlog
 These may be picked up at any time. They should be moved to a milestone before they are actively worked on.
 
