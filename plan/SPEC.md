@@ -1,0 +1,263 @@
+# Quarto Notebook Spec
+
+## Purpose
+
+Eleven Quarto notebook sites began from one template and have drifted apart. Each has its own stylesheet, its own copy of the build makefile and its own way of opening external links. Years of committed `docs/` builds have bloated their histories.
+
+This repo gives them one shared look and behavior, a few per-site settings, a scripted way to stay current, and smaller repos.
+
+## Rules
+
+1. **A notebook never depends on files outside its own folder.** It renders, builds and checks its links from a plain clone, plus installed programs (Quarto, Python, R, make).
+2. **If we will want to update a file later, it goes in the extension.** The starter writes a file once; after that the site owns it and edits it directly.
+3. **Nobody edits a site's `_extensions/` by hand.** The next update overwrites it.
+4. **Generated pages are not committed.** `docs/` is built locally and in CI, and git ignores it. `_freeze/` is committed.
+
+## Architecture
+
+One standalone, public repo with three parts:
+
+| Part | Reaches a site through | Covers |
+|---|---|---|
+| Extension (`_extensions/notebook/`) | `quarto add`, `quarto update` | Styles, tooltips, link filter, shared HTML options, `qbld.mak`, `qlv` |
+| Starter (`starter/`) | `notebooks new`, once per site | Files a site owns and edits after creation |
+| CLI (`bin/notebooks`) | Never; it runs from this repo | Creating, updating, auditing and converting sites, history pruning |
+
+`quarto add` copies the extension into the site, where it is committed. Each site is therefore pinned to a known version. Updating is deliberate: a change here affects nothing until a site runs `quarto update`.
+
+It is not a submodule. That would add an init step on every machine and in CI, and a pointer commit in eleven repos for each change, to do a job `quarto add` already does.
+
+## Extension
+
+```
+_extensions/notebook/
+  _extension.yml        # html format: theme layers, filter, tooltips, link options
+  styles/
+    settings.scss       # default value of every per-site setting
+    base.scss
+    chrome.scss         # sidebar, tooltips, mermaid, code output
+    annotations.scss
+    utility-classes.scss
+    callouts.scss
+    panels.scss
+  filters/              # Lua filters that run at render time
+    url-filter.lua
+  includes/             # HTML added to every page
+    tooltips.html
+  images/               # images the styles use
+    shouting.png
+  tools/                # programs run by hand
+    qbld.mak
+    qlv
+```
+
+Quarto requires `_extension.yml` at the top. Everything else is grouped by what it does.
+
+A site selects it with `format: notebook-html`. It requires Quarto 1.9 or later.
+
+`_extension.yml` carries `theme`, `filters`, `include-after-body: includes/tooltips.html`, `link-external-newwindow: true`, `link-external-icon` and `embed-resources: false`.
+
+### Styles
+
+- The source is sps-622's `styles/`. Its `site.scss` holds shared rules, so it becomes `chrome.scss`, with the hard-coded sidebar-title values moved to `settings.scss`.
+- `settings.scss` is new. sps-622 has no `!default` variables today.
+- `.shouting` in `callouts.scss` loads `images/shouting.png` from the site. The extension has to supply that image itself, from its `images/`.
+- Do not name a layer after a Bootstrap partial (`utilities`, `helpers`, `variables`, `mixins`, ...). Bootstrap's `@import` picks it up and the build fails.
+
+### Per-site settings
+
+Each site has a `styles/site.scss` that overrides the `!default` variables in `settings.scss`, plus any styling only that site needs:
+
+- `$sidebar-title-color`, and any other sidebar-title properties that differ. The title text stays in `_quarto.yml`.
+- `$highlight-color`, which defaults to the muted yellow `#fff8e5`.
+
+The site lists only its own file, `theme: [styles/site.scss]`. Quarto merges that list with the extension's, and the site's values win (tested on 1.9.38).
+
+### Tooltips
+
+An element with a `data-tip` attribute shows a styled tooltip. `tooltips.html` uses the copy of tippy that Quarto loads for its own hover features (citations, footnotes, cross-references). Those are on by default; a site that turns them all off loses the tooltips.
+
+### External links
+
+Every external link opens in its own tab. That takes two mechanisms:
+
+- `url-filter.lua` sets `target="_blank"` on every Markdown `http(s)` link at render time.
+- `link-external-newwindow` covers raw HTML `<a>` tags in the browser. It is not enough alone: it treats links to the current host as internal, and all the notebooks share `celsasser.github.io`. About 200 links from one notebook to another depend on the filter.
+
+Sidebar links in `_quarto.yml` are covered by neither and keep `target: _blank` by hand. Hand-written `{target=_blank}` and `rel` attributes in `.qmd` files are redundant once a site has the extension.
+
+### Build tools
+
+| Tool | Decision |
+|---|---|
+| `qbld.mak` | Moves here from `~/Develop/machine/bin`. The sites' eleven copies exist in five versions |
+| `qlv` (broken local links) | Moves here from `~/Develop/machine/bin` |
+| `qbld`, `qclean`, `qscrub` | Retire; `qbld.mak` replaces them |
+| `pyenvaudit` | Stays in `machine`; it is not Quarto-specific |
+
+Each site keeps a one-line `qbld.mak` that includes `_extensions/celsasser/notebook/tools/qbld.mak`, so `make -f qbld.mak site` works as it does today. Installing from a local clone uses `_extensions/notebook/` instead, which matters when testing unpublished changes.
+
+Changes `qbld.mak` needs:
+
+- Release mode watches `styles/` and `_extensions/` instead of `styles.css`.
+- `help` uses `grep -h`, because `$(MAKEFILE_LIST)` now holds two files.
+- A new target runs `qlv`.
+
+## Starter
+
+Files a new site gets once and then owns:
+
+- `_quarto.yml`: title, sidebar skeleton, `freeze: auto`, `format: notebook-html`
+- `_variables.yml`: `version: 0.1`
+- `index.qmd`, with the version in its title
+- `styles/site.scss`: the per-site settings, ready to fill in
+- `qbld.mak`: the one-line include
+- `.gitignore`: the eleven existing files merged into one, plus `/docs/`
+- `.github/workflows/publish.yml`
+- `favicon.png` and `images/logo.png`: placeholders to replace
+
+`notebooks new` delivers it. Quarto's own commands do not fit: `quarto create project` has no hook for our files, and `quarto use template` skips dotfiles such as `.gitignore`.
+
+## CLI
+
+`bin/notebooks` is a Python CLI, using ruamel.yaml to keep comments in `_quarto.yml`. The site registry (name, path, remote) lives in the private `machine` repo at `~/Develop/machine/etc/notebooks.toml`. Every subcommand defaults to a dry run that prints a diff; `--apply` writes the changes.
+
+| Subcommand | Does |
+|---|---|
+| `new` | Creates a site: copies `starter/`, fills in the title, runs `quarto add` |
+| `update` | Runs `quarto update` in one site or all of them. Never touches files the site owns |
+| `audit` | Reports per site: Quarto and extension versions, git size, dirty or unpushed state, engines, `target=` count, freeze setting, missing `.gitignore` entries, and classes used in `.qmd` files that the extension does not define |
+| `theme` | Converts a site: adds the extension, switches the format, removes keys and files the extension now owns, writes `styles/site.scss` from the current sidebar-title values, and replaces `qbld.mak` with the include |
+| `compare` | Compiles the old and new styles with Quarto's bundled dart-sass and reports property differences per selector |
+| `links` | Strips `target` and `rel` attribute blocks after Markdown links, including the `target=_begin` typo. Lists blocks that hold other attributes for hand edits |
+| `freeze` | Sets `execute: freeze: auto` |
+| `history` | Runs the [history rewrite](#history-rewrite) for one site, only if it is clean, pushed and backed up |
+
+## Publishing
+
+### Workflow
+
+`publish.yml` renders the site and publishes it to GitHub Pages on every push to `main`, whether from a direct commit or a merged PR. Working directly on `main` is normal; branches are for larger work and do not publish.
+
+- **Routine:** edit, render locally (`make -f qbld.mak mods`), commit the page with its `_freeze/` changes, push.
+- **CI installs Quarto and nothing else.** A page whose code was not rendered locally makes the build fail, which leaves the live site as it was.
+- **`publish.yml` stays thin.** GitHub requires it in `.github/workflows/`, where extension updates cannot reach it. It installs a pinned Quarto version, runs `make -f qbld.mak site`, and deploys.
+- A new push cancels a build still in progress.
+- After a fresh clone, run `make -f qbld.mak site` before `mods`. There is no `docs/` yet, so `mods` would execute every page.
+
+Expected cost is zero (checked 2026-12-30). A Linux runner costs $0.006 per minute against a monthly allowance of $12 on Free or $18 on Pro, which is about 300 ten-minute builds on Pro. Public repos are free. Uploaded sites count toward artifact storage (500 MB on Free, 1 GB on Pro), so keep them for one day.
+
+### Freeze
+
+- Every site sets `freeze: auto` and commits `_freeze/`. In sps-622 it is 73 MB, against 270 MB for `docs/`.
+- Quarto hashes the whole `.qmd` to decide whether a saved result is current. Any edit to a page with code, even a typo fix, needs a local render before the push.
+- Freeze applies only to full site renders. Rendering a single file always executes it and updates its `_freeze/` entry.
+- math sets `freeze: false # Always re-execute everything` on purpose. It has to change to `auto` to publish through CI.
+
+## Versioning
+
+- `_variables.yml` holds `version:`, and `index.qmd` shows it in the title. sps-622 is the model.
+- Sites that already have a version: sps-622, jrn-tech, language, llms, math, ucsd-appdsp. Sites that need one: sps-602, sps-606, sps-607, sps-624, ucsd-sigsys.
+- The sidebar footer shows the version and the build hash (short commit SHA) on every page. The workflow supplies the hash; a local build shows `dev`.
+
+## Migration
+
+### Sites
+
+Measured 2026-11-23.
+
+| Site | Path | Engine | `.git` | `target=` attrs | Notes |
+|---|---|---|---|---|---|
+| sps-602 | `school/sps-602/notes` | Python | 215 MB | 6 | |
+| sps-606 | `school/sps-606/notes` | R + Python | 219 MB | 287 | |
+| sps-607 | `school/sps-607/notes` | R | 104 MB | 0 | |
+| sps-622 | `school/sps-622/notes` | Python | 1.0 GB | 2 | already SCSS, freeze, tooltips |
+| sps-624 | `school/sps-624/notes` | R | 183 MB | 0 | |
+| ucsd-appdsp | `school/ucsd-appdsp/notes` | Python | 427 MB | 208 | 13 with `rel="noopener"` |
+| ucsd-sigsys | `school/ucsd-sigsys/notes` | Python | 157 MB | 1 | |
+| jrn-tech | `school/jrn-tech` | none | 51 MB | 25 | |
+| language | `school/language` | Python | 141 MB | 287 | has its own `lint.lua` filter |
+| llms | `school/llms` | Python | 95 MB | 63 | |
+| math | `school/math` | Python + R | 281 MB | 0 | `freeze: false` |
+
+Out of scope: sps-605 (retired), `nb-map`, the `assigned/` and `labs/` sub-projects, `projects/`, `prototypes/`, and standardizing Python and R versions.
+
+### Steps per site
+
+On `working`:
+
+1. `audit`, then settle each class the extension does not define. A generic one goes in the extension, usually as one entry in `$callouts`. A site-specific one goes in `styles/site.scss`.
+2. `theme`, then `compare`. The owner approves the visual differences.
+3. `links` and `freeze`.
+4. Add `version:` if it is missing, and retarget any [sps-605 links](#sps-605-links).
+5. Render the full site, which executes all code and needs the site's Python or R environment. Spot check, commit, and squash-merge to `main`.
+6. [Switch to the workflow](#switching-to-the-workflow).
+7. [Rewrite the history](#history-rewrite).
+
+### Switching to the workflow
+
+The order matters, so the site never goes down:
+
+1. Commit a current `_freeze/`.
+2. Change the repo's Pages source from the `docs/` folder to GitHub Actions.
+3. Push the workflow and confirm that the published site is right.
+4. Add `/docs/` to `.gitignore` and run `git rm -r --cached docs`.
+
+### History rewrite
+
+A one-time job per site that keeps the `.qmd` history and drops old builds. It needs `git-filter-repo` from conda-forge.
+
+1. Confirm that the site publishes from the workflow, the tree is clean, and everything is pushed.
+2. Back up with `git clone --mirror <remote> ~/Develop/backup/<repo>.git`.
+3. Run `git filter-repo --analyze` and add any other large paths (old PDFs, data) to the strip list.
+4. Copy `_freeze/` aside. Run `git filter-repo --invert-paths --path docs --path _freeze [--path ...]`. Restore `_freeze/` and commit it.
+5. Re-add `origin`, which filter-repo removes, and force-push `main`. Recreate `working` from `main` and force-push it.
+6. Run `git reflog expire --expire=now --all && git gc --prune=now --aggressive` and compare sizes.
+7. **Re-clone on the other machines. Do not pull.** GitHub's reported size shrinks only after its own garbage collection.
+
+### sps-605 links
+
+sps-605 is retired; its content moved to sps-606 and math, and its site is gone. These links still point at it:
+
+- sps-622: `_quarto.yml` (sidebar), `_variables.yml`, `glossary.qmd` (two), `math.qmd`
+- ucsd-appdsp: `references.qmd`, `statistics.qmd`
+- ucsd-sigsys: `precalc.qmd`
+- language: `_variables.yml`, `shell.qmd`
+- jrn-tech, llms, math: `_variables.yml`
+
+## Milestones
+
+| Milestone | Delivers |
+|---|---|
+| v0.1 | The extension, an example site in this repo that exercises every style, and sps-622 converted to the extension |
+| v0.2 | The CLI's conversion commands and the workflow. jrn-tech goes through every migration step, including the history rewrite. sps-622 switches to the workflow, which tests frozen results in CI |
+| v0.3 | The other nine sites, one at a time |
+| v0.4 | The starter and `notebooks new` |
+
+The example site is also the basis for the `Milestone Baseline` in `GUIDE.md`.
+
+## Acceptance
+
+- **Styles:** sps-622 looks the same before and after conversion. Elsewhere, `compare` shows only approved differences. Check one page for each of: callouts, panels, `see-more`, highlights, `.shouting`.
+- **Links:** every external Markdown link in the rendered pages has `target="_blank"`, and no internal link does. On a published site, a link to another notebook opens in a new tab. No `.qmd` file contains `target=`.
+- **Tooltips:** a `data-tip` element shows its tooltip in every site.
+- **Self-contained:** a fresh clone of a site, on a machine without this repo, renders and runs `qbld.mak`.
+- **Freeze:** a second full render executes no code.
+- **Workflow:** a push to `main` updates the published site, and `git ls-files docs` returns nothing.
+- **History:** `git count-objects -vH` shows the reduction, a fresh clone renders, and the published site loads after the force-push.
+
+## Open Questions
+
+| Question | Settle in |
+|---|---|
+| Do `link-external-icon` and the stylesheet's `a[target="_blank"]::after` rule both draw an arrow? Keep one, matching sps-622 today | v0.1 |
+| Which page defaults (`grid`, `toc-*`, `page-layout`, `date-format`, `code-fold`, mermaid theme) move into the extension? Every site repeats them, and a site's own value still wins | v0.1 |
+| How does the workflow pass the build hash to the render? | v0.2 |
+| When does a site's version get bumped, now that work on `main` has no milestone PR? A `notebooks version` command is one option | v0.2 |
+
+## Not Planned
+
+Ideas to pick up if they earn it:
+
+- Shipping `language`'s `lint.lua` in the extension, switched on per site. It warns about suspect tables and code blocks.
+- One shared list of links to the other notebooks, instead of a copy in each site's `_variables.yml`.
