@@ -4,18 +4,20 @@
 
 ## Decisions Needed
 
-1. **Is this one standalone repo with an extension, a starter and tools?**
-   - Proposal: yes. The alternative is a submodule in every site, which adds an init step on each machine and a pointer commit per site for every change.
-   - Background: [What This Repo Is](#what-this-repo-is)
-2. **Do `qbld.mak`, `qlv` and the planned `notebooks` CLI live here instead of in `~/Develop/machine`?**
-   - Proposal: yes, with `machine` adding this repo's `bin/` to `PATH`. Already decided: `qbld`, `qclean` and `qscrub` retire.
-   - Background: [Quarto tools](#quarto-tools)
-3. **For sites that use the GitHub workflow, does it commit `docs/` or publish straight to GitHub Pages?**
+1. **For sites that use the GitHub workflow, does it commit `docs/` or publish straight to GitHub Pages?**
    - Proposal: publish directly. Committed builds are the main cause of repo bloat, and a build hash is only accurate when CI does the build. Committing `docs/` keeps the current Pages settings but keeps the bloat too.
    - Background: [Build workflow](#build-workflow-optional)
-4. **Can this repo be public?**
-   - It is private today, and `quarto add celsasser/quarto-notebook` may not be able to download it (untested). If it stays private, each machine installs from a local clone, which works either way.
+2. **Can this repo be public?**
+   - It is private today, and `quarto add celsasser/quarto-notebook` may not be able to download it (untested). If it stays private, `notebooks new` and `notebooks update` install from a local clone of this repo instead. Sites build the same either way, because they commit their copy.
    - Background: [Shared extension](#shared-extension-celsasserquarto-notebook)
+
+## Decided
+
+- **2026-12-30: one standalone repo with three parts**, an extension, a starter and a CLI. Not a submodule. See [What This Repo Is](#what-this-repo-is).
+- **2026-12-30: a notebook never depends on files outside its own folder.** It renders, builds and checks its links from a plain clone, plus installed programs (Quarto, Python, R, make).
+- **2026-12-30: if we will want to update a file later, it goes in the extension, not the starter.** The starter writes a file once; after that the site owns it and edits it directly.
+- **2026-12-30: `qbld.mak` and `qlv` ship in the extension.** The `notebooks` CLI lives in this repo, not in `~/Develop/machine`. See [Quarto tools](#quarto-tools).
+- **2026-12-29: `qbld`, `qclean` and `qscrub` retire.**
 
 ## Wish List
 
@@ -29,13 +31,12 @@
 | 6 | Build hash next to the version | low | Open: [Versioning](#versioning-open-task) |
 | 7 | New-site starter: `_quarto.yml`, `.gitignore`, `favicon.png`, `images/logo.png` | core | New: [New-site starter](#new-site-starter) |
 | 8 | Optional GitHub workflow that builds `docs/` | optional | New: [Build workflow](#build-workflow-optional) |
-| 9 | Move the Quarto tools here from `~/Develop/machine/bin` | to decide | New: [Quarto tools](#quarto-tools) |
+| 9 | Move the Quarto tools here from `~/Develop/machine/bin` | core | Decided: [Quarto tools](#quarto-tools) |
 | 10 | History pruning | core | Designed: [History rewrite](#history-rewrite) |
 | 11 | Convert the eleven existing sites | core | Designed: [Execution Order](#execution-order) |
 
 Candidates not asked for yet:
 
-- **Broken-link check** in the build, using the existing `qlv`.
 - **Markdown lint**: `language` has a `lint.lua` filter that warns about suspect tables and code blocks. It could ship in the extension, switched on per site.
 - **Shared `_variables.yml` links**: sps-622 keeps links to the other notebooks there. One shared list would mean one edit when a site moves.
 - **Shared page defaults**: `grid`, `toc-*`, `page-layout`, `date-format`, `code-fold` and the mermaid theme are repeated in every `_quarto.yml`.
@@ -43,13 +44,15 @@ Candidates not asked for yet:
 
 ## What This Repo Is
 
-**Proposal:** one standalone repo with three parts, not a submodule.
+One standalone repo with three parts, not a submodule.
 
 | Part | Reaches a site through | Covers |
 |---|---|---|
-| Extension (`_extensions/notebook/`) | `quarto add`, `quarto update` | Styles, tooltips, link filter, shared HTML options |
-| Starter (template files) | `quarto use template`, or `notebooks new` | Files a site owns and edits after creation |
-| Tools (`bin/`) | `PATH` on each machine | Build, link check, conversion, history pruning |
+| Extension (`_extensions/notebook/`) | `quarto add`, `quarto update` | Styles, tooltips, link filter, shared HTML options, `qbld.mak`, `qlv` |
+| Starter (`starter/`) | `notebooks new`, once per site | Files a site owns and edits after creation |
+| CLI (`bin/notebooks`) | Never; it runs from this repo | Creating, updating, auditing and converting sites, history pruning |
+
+No site needs the CLI to build. A machine without this repo can still do everything except those management chores.
 
 Why not a submodule:
 
@@ -57,7 +60,7 @@ Why not a submodule:
 - A submodule needs an init step on every machine and in CI, and a pointer commit in eleven repos for each change.
 - Quarto looks for extensions in `_extensions/`, so a submodule holding the starter and tools as well would need links or copies anyway.
 
-The cost is that updates are not automatic: each site runs `quarto update`. The `notebooks` CLI can do that across all eleven.
+The cost is that updates are not automatic: each site runs `quarto update`. `notebooks update` does that for one site or all eleven.
 
 ## Context
 
@@ -92,29 +95,38 @@ A Quarto format extension in its own repo, built from sps-622's `styles/` and `t
 ```
 _extensions/notebook/
   _extension.yml        # format: html; theme layers, filters, include-after-body, link options
-  styles/base.scss, site.scss, annotations.scss, utility-classes.scss, callouts.scss, panels.scss
+  styles/settings.scss, base.scss, chrome.scss, annotations.scss, utility-classes.scss, callouts.scss, panels.scss
   tooltips.html
   url-filter.lua
+  qbld.mak              # the real makefile; the site's own qbld.mak only includes it
+  tools/qlv             # broken-link check
 ```
+
+- `settings.scss` is new. It declares the default value of every per-site setting; sps-622 has no `!default` variables today.
+- `chrome.scss` is sps-622's `styles/site.scss` renamed. It holds shared rules (sidebar, tooltips, mermaid, code output), with its hard-coded sidebar-title values moved to `settings.scss`. After the rename, `site.scss` always means the site's own file.
+- Nobody edits a site's `_extensions/` by hand; the next update overwrites it.
+- `quarto add` copies every file in the extension folder, and running it again refreshes them (tested 2026-12-30, including a makefile reached through `include`).
 
 - Each site uses `format: notebook-html` and runs `quarto add celsasser/quarto-notebook` once. `quarto update` pulls changes. The files are vendored into `_extensions/` and committed, so there is no submodule state to manage on each machine.
 - `_extension.yml` carries the shared HTML options: `theme`, `include-after-body: tooltips.html`, `link-external-newwindow: true`, `link-external-icon`, `embed-resources: false`, and `quarto-required: ">=1.9"`.
-- **Per-site settings** live in `styles/site.scss` in each repo, as Sass `scss:defaults` overrides of `!default` variables declared by the extension:
+- **Per-site settings** live in `styles/site.scss` in each repo, as Sass `scss:defaults` overrides of the `!default` variables in the extension's `settings.scss`. The starter (or the `theme` command, for existing sites) writes the file once; after that, edit it directly:
   - `$sidebar-title-color` (plus any other sidebar-title properties that differ). The title text itself stays in `_quarto.yml`.
   - `$highlight-color`, defaulting to the muted yellow `#fff8e5`.
 - Do not name any layer after a Bootstrap partial (`utilities`, `helpers`, `variables`, `mixins`, ...). Bootstrap's `@import` will pick it up and the build fails.
 - **Theme lists merge** (tested 2026-12-29, Quarto 1.9.38). A site that sets `theme: [styles/site.scss]` under `notebook-html` keeps `cosmo` and the extension's layers, and its `scss:defaults` override the extension's `!default` variables. Sites list only their own file.
 
-### Script: `~/Develop/machine/bin/notebooks`
+### Script: `bin/notebooks`
 
-A Python CLI (ruamel.yaml for comment-preserving `_quarto.yml` edits). The repo registry lives in `~/Develop/machine/etc/notebooks.toml`: name, path, remote. Every subcommand defaults to a dry run that prints a diff; `--apply` writes the changes.
+A Python CLI in this repo (ruamel.yaml for comment-preserving `_quarto.yml` edits). The repo registry lives in `etc/notebooks.toml`: name, path, remote. Every subcommand defaults to a dry run that prints a diff; `--apply` writes the changes.
 
 | Subcommand | Does |
 |---|---|
-| `audit` | Per repo: Quarto version, git size, dirty or unpushed state, engines, `target=` count, freeze setting, `.class` names used in `.qmd` that the extension does not define |
+| `new` | Creates a site: copies `starter/`, fills in the title, runs `quarto add` |
+| `update` | Runs `quarto update` for the extension in one site or all of them. Never touches files the site owns |
+| `audit` | Per repo: Quarto version, extension version, git size, dirty or unpushed state, engines, `target=` count, freeze setting, entries missing from `.gitignore`, `.class` names used in `.qmd` that the extension does not define |
 | `links` | Strips the `{target=...}` attribute block after `](...)` links: `target=_blank`, `target="_blank"`, `rel="noopener"` variants, and the `target=_begin` typo. Refuses blocks that contain other attributes and lists them for hand edits |
 | `freeze` | Sets `execute: freeze: auto` in `_quarto.yml` |
-| `theme` | `quarto add` the extension, switches to `format: notebook-html`, removes `css: styles.css` and keys now owned by the extension, writes `styles/site.scss` seeded with the repo's current sidebar-title values, and `git rm`s `styles.css` and any local `tooltips.html` |
+| `theme` | `quarto add` the extension, switches to `format: notebook-html`, removes `css: styles.css` and keys now owned by the extension, writes `styles/site.scss` seeded with the repo's current sidebar-title values, replaces `qbld.mak` with the one-line include, and `git rm`s `styles.css` and any local `tooltips.html` or `url-filter.lua` |
 | `compare` | Compiles the repo's old `styles.css` and the new extension + `site.scss` with Quarto's bundled dart-sass, then reports per-selector property differences (the check used for sps-622) |
 | `history` | Runs the history rewrite below for one repo, gated on a clean, pushed, backed-up repo |
 
@@ -178,13 +190,16 @@ Files a new site gets once and then owns:
 - `_variables.yml`: `version: 0.1`
 - `.gitignore`: the eleven existing files are near copies of one R template plus Quarto and Python entries. Merge them into one.
 - `favicon.png` (root) and `images/logo.png`: generic placeholders to replace
-- `index.qmd` with the version in its title, `styles/site.scss`, `qbld.mak`
+- `index.qmd` with the version in its title
+- `styles/site.scss`: the per-site settings, ready to fill in
+- `qbld.mak`: one line that includes the extension's makefile
 
-Ways to deliver it:
+`notebooks new <path> --title ...` delivers it: it copies `starter/`, fills in the title, and runs `quarto add`. It is a one-time step, not an update agent; `notebooks update` handles updates.
+
+Quarto's own commands do not fit:
 
 - `quarto create project website` makes a bare site. It has no hook for our own files.
-- `quarto use template celsasser/quarto-notebook` copies this repo's template files and installs the extension. It skips dotfiles by default, so `.gitignore` needs special handling. This repo's own `plan/` and `bin/` would need listing in `.quartoignore`.
-- **Proposal:** a `notebooks new <path> --title ...` command that copies a `starter/` folder, fills in the title, and runs `quarto add`. It handles `.gitignore` and keeps the starter separate from this repo's own files.
+- `quarto use template` skips dotfiles by default, including `.gitignore`, and would copy this repo's `plan/` and `bin/` unless they are listed in `.quartoignore`.
 
 ### Build workflow (optional)
 
@@ -199,16 +214,18 @@ A GitHub workflow, switched on per site, that renders when `main` changes. This 
 
 In `~/Develop/machine/bin` today:
 
-| Tool | Does | Proposal |
+| Tool | Does | Decision |
 |---|---|---|
-| `qbld` | Build script with clean, scrub and modified-only options | Retire (decided); `qbld.mak` replaced it |
-| `qbld.mak` | Makefile build, copied into every site | Move. The eleven copies exist in five different versions |
-| `qclean`, `qscrub` | Remove intermediate files, or all build output | Retire (decided); `qbld.mak` has `clean` and `scrub` targets |
-| `qlv` | Finds broken local links in a rendered site | Move |
-| `pyenvaudit` | Audits Python environments, reads `.qmd` among others | Leave; it is not Quarto-specific |
+| `qbld` | Build script with clean, scrub and modified-only options | Retire; `qbld.mak` replaced it |
+| `qbld.mak` | Makefile build, copied into every site | Move into the extension. The eleven copies exist in five different versions |
+| `qclean`, `qscrub` | Remove intermediate files, or all build output | Retire; `qbld.mak` has `clean` and `scrub` targets |
+| `qlv` | Finds broken local links in a rendered site | Move into the extension |
+| `pyenvaudit` | Audits Python environments, reads `.qmd` among others | Leave in `machine`; it is not Quarto-specific |
 
-- **Proposal:** move them, and put the planned `notebooks` CLI and its registry here too. `machine` then only adds this repo's `bin/` to `PATH`.
-- `quarto add` copies only `_extensions/`, so the tools never end up in a site.
+- Each site keeps a one-line `qbld.mak` that includes the extension's, so `make -f qbld.mak site` works as it does today. Updates reach every machine through the site's own git repo.
+- The install path depends on the source: `_extensions/notebook/` from a local clone, `_extensions/celsasser/notebook/` from GitHub. The include line should find either one, or we settle on one source.
+- The `help` target greps `$(MAKEFILE_LIST)`, which now holds two files. It needs `grep -h`.
+- Add a target to `qbld.mak` that runs `qlv`.
 - `qbld.mak` release mode watches `styles.css`, which goes away. It should watch `styles/` and `_extensions/`.
 
 ### sps-605 retirement (open task)
@@ -241,6 +258,7 @@ sps-605 is retired. Its content was dispersed to sps-606 and math, and its GitHu
 
 - **Styles:** `compare` shows only approved differences. Spot-check one page per callout family: callouts, panels, `see-more`, highlights, `.shouting` (checks the image path).
 - **Links:** in the rendered `docs/`, every external Markdown link has `target="_blank"` and no internal link has it. On the published site, a link to another notebook opens in a new tab. `grep -r 'target=' --include='*.qmd'` returns nothing.
+- **Self-contained:** a fresh clone of a site, on a machine without this repo, renders and runs `qbld.mak`.
 - **Tooltips:** a `data-tip` element shows its tooltip in every site.
 - **Freeze:** a second full render executes no code and finishes quickly. `_freeze/` is committed.
 - **History:** `git count-objects -vH` shows the reduction, a fresh clone renders, and the GitHub Pages site loads after the force-push.
