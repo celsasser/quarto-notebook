@@ -1,0 +1,13 @@
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    document
+      .querySelectorAll(".callout[title]")
+      .forEach((callout) => callout.removeAttribute("title"));
+    tippy("[data-tip]", {
+      content: (element) => element.dataset.tip,
+      theme: "notebook",
+      allowHTML: false,
+      maxWidth: 350,
+    });
+  });
+</script>

@@ -1,0 +1,89 @@
+/************************
+ * callouts: bordered boxes with a title
+ *
+ * Each entry becomes a class. `label` is the default title, replaced by a
+ * `data-label` attribute when one is given; every other key is a CSS property
+ * applied to the box.
+ ************************/
+
+/*-- scss:rules --*/
+$callouts: (
+   deep-thought: (label: "Thinking 💡", background-color: $box-background-pink),
+   definition: (label: "Definition", background-color: $box-background-cream),
+   definitions: (label: "Definitions", background-color: $box-background-cream),
+   derivation: (label: "Derivation", background-color: $box-background-pink),
+   example: (label: "Example", background-color: $box-background-cream),
+   examples: (label: "Examples", background-color: $box-background-cream),
+   explanation: (label: "Explanation", background-color: $box-background-mint),
+   exploration: (label: "Exploration", background-color: $box-background-mint),
+   formula: (label: "Formula", background-color: $box-background-cream),
+   history: (label: "History", background-color: $box-background-mint),
+   note: (background-color: $box-background-mint),
+   oracle: (label: "Oracle", background-color: $box-background-mint, font-family: ("Delicious Handrawn", Times, serif), font-size: 1.16em, color: #777, word-spacing: 0.125em),
+   panel: (background-color: $box-background-cream, font-size: 1em),
+   proof-ce: (label: "Proof", background-color: $box-background-gray, border-color: #949494, border-width: 2px, font-size: 1em),
+   scrollable-panel: (background-color: $box-background-cream, border: 2pt solid rgb(189, 181, 169), border-right-width: 1pt, max-height: 16em, overflow-y: auto, padding-top: 0),
+   shouting: (label: "Hear Ye, Hear Ye", background-color: $box-background-pink),
+   solution-ce: (label: "Solution"),
+   sneak-peek: (label: "Sneak Peek", background-color: $box-background-cream),
+   theorem: (label: "Theorem", background-color: $box-background-gray, border-color: #c4c4c4, border-width: 2px, font-size: 1em),
+   todo: (label: "TODO", background-color: #fef7fa, border: 1.5px solid rgb(255, 30, 135)),
+);
+
+@each $name, $style in $callouts {
+   .#{$name} {
+      @include box;
+
+      @each $property, $value in map.remove($style, label) {
+         #{$property}: $value;
+      }
+   }
+
+   .#{$name}::before {
+      @include box-title;
+      content: attr(data-label);
+   }
+
+   @if map.has-key($style, label) {
+      .#{$name}:not([data-label])::before {
+         content: map.get($style, label);
+      }
+   }
+}
+
+.highlight {
+   @include box;
+   background-color: $box-background-cream;
+   font-size: 1em;
+}
+
+.panel table.table {
+   border-top: none;
+}
+
+.scrollable-panel::before {
+   background-color: inherit;
+   border-bottom: 1.25pt solid #e0d9cd;
+   margin-bottom: 0.25em;
+   padding-bottom: 0.1em;
+   padding-top: 6px;
+   position: sticky;
+   top: 0;
+   z-index: 1;
+}
+
+.shouting::before {
+   background-image: $image-shouting;
+   background-size: contain;
+   background-repeat: no-repeat;
+   padding-left: 72px;
+   height: 56px;
+}
+
+.solution-ce .definition {
+   background-color: $box-background-cream;
+}
+
+.todo::before {
+   color: #800;
+}

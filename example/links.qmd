@@ -1,0 +1,18 @@
+---
+title: "Links and Tooltips"
+---
+
+## Links
+
+External links open in their own tab and end with one arrow. Internal links do neither.
+
+- External, another host: [Quarto](https://quarto.org/)
+- External, another notebook: [Math](https://celsasser.github.io/school-math/)
+- External, raw HTML: <a href="https://www.python.org/">Python</a>
+- Internal, another page: [Callouts](callouts.qmd)
+- Internal, this page: [Tooltips](#tooltips)
+- Switched off: [Not ready yet](callouts.qmd){.disable-link}
+
+## Tooltips
+
+Hover over the underlined words: a [convolution]{data-tip="Slide one signal across another and add up the overlap"} is one example, and the tooltip holds [plain text]{data-tip="<b>This is not bold</b>"} only.

@@ -1,0 +1,108 @@
+/************************
+ * chrome: sidebar, tooltips, mermaid, and code output
+ ************************/
+
+/*-- scss:rules --*/
+
+.quarto-sidebar-footer {
+   font-size: 1em;
+   position: absolute;
+   top: 97%;
+}
+
+.sidebar li {
+   padding-bottom: 0;
+}
+
+div.sidebar-title {
+   color: $sidebar-title-color;
+   text-align: center;
+   font-family: $sidebar-title-font-family;
+   font-size: $sidebar-title-font-size;
+   font-weight: $sidebar-title-font-weight;
+   letter-spacing: $sidebar-title-letter-spacing;
+   text-shadow: $sidebar-title-text-shadow;
+   transform: $sidebar-title-transform;
+}
+
+[data-tip] {
+   cursor: help;
+   text-decoration-color: #666;
+   text-decoration-line: underline;
+   text-decoration-style: dashed;
+   text-underline-offset: 3px;
+}
+
+.tippy-box[data-theme~="notebook"] {
+   backdrop-filter: blur(7px);
+   background-color: #0c0c1ac8;
+   border-radius: 5px;
+   color: #ffffff;
+   font-size: 0.9em;
+   line-height: 1.2em;
+   padding: 0.05em 0.1em 0.2em 0.3em;
+}
+
+.tippy-box[data-theme~="notebook"]>.tippy-arrow {
+   color: #2c3e50;
+}
+
+/* This is to prevent mermaid from chopping off text */
+.label foreignObject {
+   overflow: visible;
+}
+
+@each $width in (300, 400, 500, 600, 700, 800) {
+   .mermaid-w#{$width} svg {
+      max-width: $width * 1px !important;
+   }
+}
+
+.cell-output-display code:not(.sourceCode),
+.cell-output-stdout code:not(.sourceCode) {
+   @include code-block;
+   font-size: 10pt;
+}
+
+.cell-output-stderr code:not(.sourceCode) {
+   @include code-block;
+   background-color: #fee;
+   border: 2px solid #e00;
+   font-size: 10pt;
+}
+
+.question {
+	color: rgb(63, 68, 76);
+	display: block;
+	font-family: "Chalkduster", Arial, Helvetica, sans-serif;
+	font-size: 0.8em;
+	font-weight: bold;
+   padding: 4px 14px 0 10px;
+	word-spacing: 0;
+}
+
+.stdout {
+   @include code-block;
+   font-size: 11pt;
+   margin-bottom: 1em;
+   padding: 8px 8px 0px 10px;
+}
+
+.genericCode,
+.sourceCode {
+   border-radius: 5px;
+   font-size: 10pt;
+}
+
+.genericCode {
+   background-color: #fff7fa;
+   border: 1px solid #bbc9d5;
+   font-family: Monospace;
+   padding: 4px 4px 10px 4px;
+}
+
+audio.audio-inline {
+   height: 1.25em;
+   width: 3em;
+   vertical-align: middle;
+}

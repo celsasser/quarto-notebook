@@ -1,0 +1,35 @@
+---
+title: "Annotations"
+---
+
+::: {.subheading}
+This is a `.subheading`
+:::
+
+It marks a short section without adding a heading to the table of contents.
+
+::: {.poe}
+Plain old English: a `.poe` restates something technical in everyday words.
+:::
+
+::: {.prepare}
+`.prepare` lists what to read first.
+
+- [Callouts](callouts.qmd)
+:::
+
+::: {.see-also}
+`.see-also` points to related pages.
+
+- [Panels](panels.qmd)
+:::
+
+::: {.see-more}
+`.see-more` points to deeper reading.
+
+- [The Quarto guide](https://quarto.org/docs/guide/)
+:::
+
+::: {.question}
+A `.question` that the text goes on to answer.
+:::

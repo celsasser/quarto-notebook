@@ -1,0 +1,126 @@
+---
+title: "Callouts"
+---
+
+A callout is a div with one class. Most have a default title, and `data-label` replaces it.
+
+## Default Titles
+
+::: {.deep-thought}
+`.deep-thought`
+:::
+
+::: {.definition}
+`.definition`
+:::
+
+::: {.definitions}
+`.definitions`
+:::
+
+::: {.derivation}
+`.derivation`
+:::
+
+::: {.example}
+`.example`
+:::
+
+::: {.examples}
+`.examples`
+:::
+
+::: {.explanation}
+`.explanation`
+:::
+
+::: {.exploration}
+`.exploration`
+:::
+
+::: {.formula}
+`.formula`
+:::
+
+::: {.history}
+`.history`
+:::
+
+::: {.oracle}
+`.oracle`
+:::
+
+::: {.proof-ce}
+`.proof-ce`
+:::
+
+::: {.shouting}
+`.shouting`, with a picture that the extension supplies
+:::
+
+::: {.solution-ce}
+`.solution-ce`, with a definition inside it:
+
+::: {.definition}
+`.definition` nested in `.solution-ce`
+:::
+:::
+
+::: {.sneak-peek}
+`.sneak-peek`
+:::
+
+::: {.theorem}
+`.theorem`
+:::
+
+::: {.todo}
+`.todo`
+:::
+
+## No Default Title
+
+::: {.note}
+`.note`
+:::
+
+::: {.panel}
+`.panel`
+
+| A table | in a panel |
+|---|---|
+| has no | top border |
+:::
+
+::: {.highlight}
+`.highlight`
+:::
+
+## Custom Titles
+
+::: {.definition data-label="Eigenvector"}
+`.definition` with `data-label="Eigenvector"`
+:::
+
+::: {.note data-label="Remember"}
+`.note` with `data-label="Remember"`
+:::
+
+## Scrolling
+
+::: {.scrollable-panel data-label="A Long List"}
+`.scrollable-panel` keeps its title in place while the content scrolls.
+
+1. One
+2. Two
+3. Three
+4. Four
+5. Five
+6. Six
+7. Seven
+8. Eight
+9. Nine
+10. Ten
+11. Eleven
+12. Twelve
+:::
