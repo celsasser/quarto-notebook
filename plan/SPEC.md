@@ -121,18 +121,23 @@ Files a new site gets once and then owns:
 
 ## CLI
 
-`bin/notebooks` is a Python CLI, using ruamel.yaml to keep comments in `_quarto.yml`. The site registry (name, path, remote) lives in the private `machine` repo at `~/Develop/machine/etc/notebooks.toml`. Every subcommand defaults to a dry run that prints a diff; `--apply` writes the changes.
+`bin/notebooks` is a Python CLI; its code is in `cli/` and needs Python 3.11 or later and ruamel.yaml. The site registry (name, path, remote) lives in the private `machine` repo at `~/Develop/machine/etc/notebooks.toml`. Commands take one or more site names, or `all`.
+
+A command that edits a site prints a diff by default, and `--apply` writes the changes. It refuses a site with uncommitted changes, so commit after each step.
 
 | Subcommand | Does |
 |---|---|
+| `list` | Lists the sites in the registry |
 | `new` | Creates a site: copies `starter/`, fills in the title, runs `quarto add` |
-| `update` | Runs `quarto update` in one site or all of them. Never touches files the site owns |
+| `update` | Installs the published version of the extension if it is newer. Never touches files the site owns |
 | `audit` | Reports per site: Quarto and extension versions, git size, dirty or unpushed state, engines, `target=` count, freeze setting, missing `.gitignore` entries, and classes used in `.qmd` files that the extension does not define |
 | `theme` | Converts a site: adds the extension, switches the format, removes keys and files the extension now owns, writes `styles/site.scss` from the current sidebar-title values, and replaces `qbld.mak` with the include |
-| `compare` | Compiles the old and new styles with Quarto's bundled dart-sass and reports property differences per selector |
+| `compare` | Renders an empty site with the old styles and one with the new, and reports property differences per selector, for the classes the site uses |
 | `links` | Strips `target` and `rel` attribute blocks after Markdown links, including the `target=_begin` typo. Lists blocks that hold other attributes for hand edits |
 | `freeze` | Sets `execute: freeze: auto` |
-| `history` | Runs the [history rewrite](#history-rewrite) for one site, only if it is clean, pushed and backed up |
+| `publish` | Adds `publish.yml`, `freeze: auto`, the version footer, and a version if there is none |
+| `untrack` | Takes `docs/` out of git. Refuses while GitHub Pages still serves that folder |
+| `history` | Backs up a site and does the [history rewrite](#history-rewrite) in a separate clone. Never pushes; it prints the commands to run |
 
 ## Publishing
 
@@ -159,7 +164,7 @@ Expected cost is zero (checked 2026-12-30). A Linux runner costs $0.006 per minu
 
 - `_variables.yml` holds `version:`, and `index.qmd` shows it in the title. sps-622 is the model.
 - Sites that already have a version: sps-622, jrn-tech, language, llms, math, ucsd-appdsp. Sites that need one: sps-602, sps-606, sps-607, sps-624, ucsd-sigsys.
-- The sidebar footer shows the version and the build hash (short commit SHA) on every page. The workflow supplies the hash; a local build shows `dev`.
+- The sidebar footer shows the version and the build hash (short commit SHA) on every page. The workflow puts the hash in the `NOTEBOOK_BUILD` environment variable, which the footer reads with Quarto's `env` shortcode; a local build shows `dev`.
 
 ## Migration
 
@@ -189,8 +194,8 @@ On `working`:
 
 1. `audit`, then settle each class the extension does not define. A generic one goes in the extension, usually as one entry in `$callouts`. A site-specific one goes in `styles/site.scss`.
 2. `theme`, then `compare`. The owner approves the visual differences. `theme` also has to change `format: html` in a page's own front matter to `notebook-html`; a page that keeps `html` skips the extension without any warning. sps-602, sps-607, sps-624, ucsd-appdsp, ucsd-sigsys and math have pages that set `format`.
-3. `links` and `freeze`.
-4. Add `version:` if it is missing, and retarget any [sps-605 links](#sps-605-links).
+3. `links`, then `publish`, which also covers `freeze` and a missing version.
+4. Retarget any [sps-605 links](#sps-605-links).
 5. Render the full site, which executes all code and needs the site's Python or R environment. Spot check, commit, and squash-merge to `main`.
 6. [Switch to the workflow](#switching-to-the-workflow).
 7. [Rewrite the history](#history-rewrite).
@@ -201,20 +206,18 @@ The order matters, so the site never goes down:
 
 1. Commit a current `_freeze/`.
 2. Change the repo's Pages source from the `docs/` folder to GitHub Actions.
-3. Push the workflow and confirm that the published site is right.
-4. Add `/docs/` to `.gitignore` and run `git rm -r --cached docs`.
+3. Merge to `main`, which runs the workflow, and confirm that the published site is right.
+4. Run `untrack`.
 
 ### History rewrite
 
 A one-time job per site that keeps the `.qmd` history and drops old builds. It needs `git-filter-repo` from conda-forge.
 
 1. Confirm that the site publishes from the workflow, the tree is clean, and everything is pushed.
-2. Back up with `git clone --mirror <remote> ~/Develop/backup/<repo>.git`.
-3. Run `git filter-repo --analyze` and add any other large paths (old PDFs, data) to the strip list.
-4. Copy `_freeze/` aside. Run `git filter-repo --invert-paths --path docs --path _freeze [--path ...]`. Restore `_freeze/` and commit it.
-5. Re-add `origin`, which filter-repo removes, and force-push `main`. Recreate `working` from `main` and force-push it.
-6. Run `git reflog expire --expire=now --all && git gc --prune=now --aggressive` and compare sizes.
-7. **Re-clone on the other machines. Do not pull.** GitHub's reported size shrinks only after its own garbage collection.
+2. In a fresh clone, run `git filter-repo --analyze` to find other large paths, such as old PDFs or data.
+3. Run `history --apply`, with `--strip <path>` for each of them. It makes a mirror backup and a rewritten clone in `~/Develop/backup/`, keeps the current `_freeze/`, and reports both sizes.
+4. Check the rewritten clone, then force-push `main` and a new `working` from it, using the commands it prints.
+5. **Re-clone on the other machines. Do not pull.** GitHub's reported size shrinks only after its own garbage collection.
 
 ### sps-605 links
 
@@ -250,7 +253,6 @@ The example site is also the basis for the `Milestone Baseline` in `GUIDE.md`.
 
 | Question | Settle in |
 |---|---|
-| How does the workflow pass the build hash to the render? | v0.2 |
 | When does a site's version get bumped, now that work on `main` has no milestone PR? A `notebooks version` command is one option | v0.2 |
 
 ## Not Planned

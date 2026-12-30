@@ -1,0 +1,28 @@
+# System and our files
+.DS_Store
+*.log
+offline/
+trash/
+
+# Quarto
+/.quarto/
+/docs/
+**/*.quarto_ipynb
+
+# Python
+**/__pycache__/
+
+# R
+.RData
+.RDataTmp
+.Rapp.history
+.Renviron
+.Rhistory
+.Rproj.user/
+.Ruserdata
+.httr-oauth
+*.knit.md
+*.utf8.md
+*_cache/
+/cache/
+rsconnect/
