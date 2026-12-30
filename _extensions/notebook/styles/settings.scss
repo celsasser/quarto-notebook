@@ -1,0 +1,13 @@
+/************************
+ * settings: values a site can override in its own styles/site.scss
+ ************************/
+
+/*-- scss:defaults --*/
+$highlight-color: #fff8e5 !default;
+$sidebar-title-color: #003185 !default;
+$sidebar-title-font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif !default;
+$sidebar-title-font-size: 19pt !default;
+$sidebar-title-font-weight: bold !default;
+$sidebar-title-letter-spacing: 0.02em !default;
+$sidebar-title-text-shadow: -1px -1px 0px #32f4fe, 3px 4px 2px #999 !default;
+$sidebar-title-transform: scaleY(1.17) !default;

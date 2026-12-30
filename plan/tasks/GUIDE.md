@@ -83,4 +83,9 @@ Reference documents by filename, not by link. If a filename is unique enough, wr
 ## Milestone Baseline
 Part 1 of `/milestone-test`. Runs at the end of every milestone, before the milestone's own `### Test` steps. Every command runs from the project root.
 
-Not yet defined. Define it in the milestone that builds the extension, once there is something to render.
+1. `cd example && rm -rf _extensions docs .quarto && quarto add .. --no-prompt`: expect "Extension installation complete".
+2. `make -f qbld.mak site`: expect "Output created: docs/index.html" and no line containing `WARN` or `ERROR`.
+3. `make -f qbld.mak links`: expect no broken links and exit code 0.
+4. `grep -c 'img-fluid{' docs/site_libs/bootstrap/bootstrap-*.min.css`: expect 1 or more. Zero means that a style layer has the same name as a Bootstrap partial and replaced it.
+5. Open every page in the sidebar: expect each box, highlight and diagram to match the class name written in it.
+6. On the links page, hover over "convolution": expect a dark tooltip.

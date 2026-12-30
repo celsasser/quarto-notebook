@@ -1,0 +1,67 @@
+---
+title: "Code and Diagrams"
+---
+
+## Code
+
+```python
+print("a highlighted source block")
+```
+
+::: {.genericCode}
+`.genericCode`
+:::
+
+::: {.stdout}
+`.stdout`
+:::
+
+## Mermaid Widths
+
+Each class caps the width of the diagram inside it, in pixels.
+
+::: {.mermaid-w300}
+```{mermaid}
+flowchart LR
+  A["mermaid-w300"] --> B["Capped"] --> C["At 300 pixels"]
+```
+:::
+
+::: {.mermaid-w400}
+```{mermaid}
+flowchart LR
+  A["mermaid-w400"] --> B["Capped"] --> C["At 400 pixels"]
+```
+:::
+
+::: {.mermaid-w500}
+```{mermaid}
+flowchart LR
+  A["mermaid-w500"] --> B["Capped"] --> C["At 500 pixels"]
+```
+:::
+
+::: {.mermaid-w600}
+```{mermaid}
+flowchart LR
+  A["mermaid-w600"] --> B["Capped"] --> C["At 600 pixels"]
+```
+:::
+
+::: {.mermaid-w700}
+```{mermaid}
+flowchart LR
+  A["mermaid-w700"] --> B["Capped"] --> C["At 700 pixels"]
+```
+:::
+
+::: {.mermaid-w800}
+```{mermaid}
+flowchart LR
+  A["mermaid-w800"] --> B["Capped"] --> C["At 800 pixels"]
+```
+:::
+
+## Inline Audio
+
+An `.audio-inline` player sits in a line of text: <audio class="audio-inline" controls></audio>

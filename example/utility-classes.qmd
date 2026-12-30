@@ -1,0 +1,63 @@
+---
+title: "Utility Classes"
+---
+
+## Highlights
+
+- [`.hl-default`]{.hl-default}, colored by `$highlight-color`
+- [`.hl-blue`]{.hl-blue}
+- [`.hl-green`]{.hl-green}
+- [`.hl-red`]{.hl-red}
+- [`.hl-yellow`]{.hl-yellow}
+
+## Indentation
+
+::: {.indent-l-1em}
+`.indent-l-1em`
+:::
+
+::: {.indent-l-2em}
+`.indent-l-2em`
+:::
+
+::: {.indent-l-3em}
+`.indent-l-3em`
+:::
+
+::: {.indent-l-4em}
+`.indent-l-4em`
+:::
+
+::: {.indent-lr-1em}
+`.indent-lr-1em`
+:::
+
+::: {.indent-lr-2em}
+`.indent-lr-2em`
+:::
+
+::: {.indent-lr-3em}
+`.indent-lr-3em`
+:::
+
+::: {.indent-lr-4em}
+`.indent-lr-4em`
+:::
+
+## Alignment
+
+::: {.centered-text}
+`.centered-text`
+:::
+
+::: {.centered-text-sm}
+`.centered-text-sm`
+:::
+
+::: {.centered-text-md}
+`.centered-text-md`
+:::
+
+::: {.centered-text-lg}
+`.centered-text-lg`
+:::

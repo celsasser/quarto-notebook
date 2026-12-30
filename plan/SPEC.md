@@ -34,6 +34,7 @@ _extensions/notebook/
   _extension.yml        # html format: theme layers, filter, tooltips, link options
   styles/
     settings.scss       # default value of every per-site setting
+    embedded-images.scss
     base.scss
     chrome.scss         # sidebar, tooltips, mermaid, code output
     annotations.scss
@@ -44,8 +45,6 @@ _extensions/notebook/
     url-filter.lua
   includes/             # HTML added to every page
     tooltips.html
-  images/               # images the styles use
-    shouting.png
   tools/                # programs run by hand
     qbld.mak
     qlv
@@ -55,14 +54,14 @@ Quarto requires `_extension.yml` at the top. Everything else is grouped by what 
 
 A site selects it with `format: notebook-html`. It requires Quarto 1.9 or later.
 
-`_extension.yml` carries `theme`, `filters`, `include-after-body: includes/tooltips.html`, `link-external-newwindow: true`, `link-external-icon` and `embed-resources: false`.
+`_extension.yml` carries `theme`, `filters`, `include-after-body: includes/tooltips.html`, `link-external-newwindow: true` and `embed-resources: false`. It also sets the page defaults the sites agree on: `callout-appearance`, `date`, `date-format`, `page-layout: full`, `toc`, `toc-depth` and `toc-expand`, plus the neutral mermaid theme. A site's own value wins, so converting a site also removes its own mermaid theme. `grid` and `code-fold` differ between sites, so they stay in each `_quarto.yml`. sps-602, sps-606, sps-607, sps-624 and math do not set `page-layout` today; check their pages when converting them.
 
 ### Styles
 
 - The source is sps-622's `styles/`. Its `site.scss` holds shared rules, so it becomes `chrome.scss`, with the hard-coded sidebar-title values moved to `settings.scss`.
 - `settings.scss` is new. sps-622 has no `!default` variables today.
-- `.shouting` in `callouts.scss` loads `images/shouting.png` from the site. The extension has to supply that image itself, from its `images/`.
-- Do not name a layer after a Bootstrap partial (`utilities`, `helpers`, `variables`, `mixins`, ...). Bootstrap's `@import` picks it up and the build fails.
+- Images are embedded as data in `embedded-images.scss`. Quarto resolves a stylesheet `url()` against the site's root, never the extension, and the render fails if the file is missing.
+- Do not name a layer after a Bootstrap partial (`utilities`, `helpers`, `variables`, `mixins`, `images`, ...). Bootstrap's `@import` picks it up instead of its own. The build then fails or, worse, succeeds with rules missing.
 
 ### Per-site settings
 
@@ -83,6 +82,8 @@ Every external link opens in its own tab. That takes two mechanisms:
 
 - `url-filter.lua` sets `target="_blank"` on every Markdown `http(s)` link at render time.
 - `link-external-newwindow` covers raw HTML `<a>` tags in the browser. It is not enough alone: it treats links to the current host as internal, and all the notebooks share `celsasser.github.io`. About 200 links from one notebook to another depend on the filter.
+
+The arrow after an external link comes from the stylesheet. `link-external-icon` stays off: it draws a second arrow on top of the first, and skips links between published notebooks.
 
 Sidebar links in `_quarto.yml` are covered by neither and keep `target: _blank` by hand. Hand-written `{target=_blank}` and `rel` attributes in `.qmd` files are redundant once a site has the extension.
 
@@ -187,7 +188,7 @@ Out of scope: sps-605 (retired), `nb-map`, the `assigned/` and `labs/` sub-proje
 On `working`:
 
 1. `audit`, then settle each class the extension does not define. A generic one goes in the extension, usually as one entry in `$callouts`. A site-specific one goes in `styles/site.scss`.
-2. `theme`, then `compare`. The owner approves the visual differences.
+2. `theme`, then `compare`. The owner approves the visual differences. `theme` also has to change `format: html` in a page's own front matter to `notebook-html`; a page that keeps `html` skips the extension without any warning. sps-602, sps-607, sps-624, ucsd-appdsp, ucsd-sigsys and math have pages that set `format`.
 3. `links` and `freeze`.
 4. Add `version:` if it is missing, and retarget any [sps-605 links](#sps-605-links).
 5. Render the full site, which executes all code and needs the site's Python or R environment. Spot check, commit, and squash-merge to `main`.
@@ -219,7 +220,6 @@ A one-time job per site that keeps the `.qmd` history and drops old builds. It n
 
 sps-605 is retired; its content moved to sps-606 and math, and its site is gone. These links still point at it:
 
-- sps-622: `_quarto.yml` (sidebar), `_variables.yml`, `glossary.qmd` (two), `math.qmd`
 - ucsd-appdsp: `references.qmd`, `statistics.qmd`
 - ucsd-sigsys: `precalc.qmd`
 - language: `_variables.yml`, `shell.qmd`
@@ -250,8 +250,6 @@ The example site is also the basis for the `Milestone Baseline` in `GUIDE.md`.
 
 | Question | Settle in |
 |---|---|
-| Do `link-external-icon` and the stylesheet's `a[target="_blank"]::after` rule both draw an arrow? Keep one, matching sps-622 today | v0.1 |
-| Which page defaults (`grid`, `toc-*`, `page-layout`, `date-format`, `code-fold`, mermaid theme) move into the extension? Every site repeats them, and a site's own value still wins | v0.1 |
 | How does the workflow pass the build hash to the render? | v0.2 |
 | When does a site's version get bumped, now that work on `main` has no milestone PR? A `notebooks version` command is one option | v0.2 |
 

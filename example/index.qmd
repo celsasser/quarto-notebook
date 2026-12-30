@@ -1,0 +1,29 @@
+---
+title: "Notebook Example (v{{< var version >}})"
+subtitle: "Every style in the notebook extension, on a few pages"
+---
+
+This site exists to look at. It shows each style the extension provides next to the name you type to get it, and it doubles as the check that a change to the extension has not broken anything.
+
+- [Callouts](callouts.qmd): bordered boxes with a title.
+- [Panels](panels.qmd): boxes with a header bar.
+- [Annotations](annotations.qmd): subheadings, plain English asides and reading pointers.
+- [Utility classes](utility-classes.qmd): highlights, indentation and alignment.
+- [Code and diagrams](code.qmd): output blocks, Mermaid widths and inline audio.
+- [Links and tooltips](links.qmd): what opens where, and what appears on hover.
+
+The orange-brown sidebar title comes from `styles/site.scss`, the one stylesheet a site owns.
+
+## Heading Two
+### Heading Three
+#### Heading Four
+##### Heading Five
+
+Text under a fifth-level heading, which stands in for a bolded lead-in.
+
+> A block quote, for comparison.
+
+| Column | Meaning |
+|---|---|
+| One | Tables highlight the row under the pointer |
+| Two | They also keep some space below them |

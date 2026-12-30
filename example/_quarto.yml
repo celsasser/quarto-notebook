@@ -1,0 +1,44 @@
+project:
+  type: website
+  output-dir: docs
+
+execute:
+  freeze: auto
+
+website:
+  title: "Notebook Example"
+  page-navigation: true
+  sidebar:
+    collapse-level: 1
+    style: docked
+    title: "Notebook Example"
+    contents:
+      - text: "Home"
+        file: index.qmd
+      - section: "Styles"
+        contents:
+          - text: "Callouts"
+            file: callouts.qmd
+          - text: "Panels"
+            file: panels.qmd
+          - text: "Annotations"
+            file: annotations.qmd
+          - text: "Utility Classes"
+            file: utility-classes.qmd
+          - text: "Code and Diagrams"
+            file: code.qmd
+      - section: "Behavior"
+        contents:
+          - text: "Links and Tooltips"
+            file: links.qmd
+
+format:
+  notebook-html:
+    code-fold: true
+    grid:
+      body-width: 1100px
+      gutter-width: 1.5em
+      margin-width: 280px
+      sidebar-width: 280px
+    theme:
+      - styles/site.scss

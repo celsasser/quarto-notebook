@@ -1,0 +1,60 @@
+/************************
+ * utility classes: highlights, indentation, alignment, and links
+ ************************/
+
+/*-- scss:rules --*/
+$highlight-colors: (
+   blue: #ccecfe,
+   default: $highlight-color,
+   green: #d0f9e4,
+   red: #ffd9e7,
+   yellow: #fff8e5,
+);
+
+@each $name, $color in $highlight-colors {
+   .hl-#{$name} {
+      background-color: $color;
+      border-radius: 5pt;
+      color: black;
+      padding: 0pt 3pt 1pt 3pt;
+   }
+}
+
+.hl-yellow {
+   border: 0.5px solid #e0d8be;
+}
+
+@for $size from 1 through 4 {
+   .indent-l-#{$size}em {
+      padding-left: $size * 1em;
+   }
+
+   .indent-lr-#{$size}em {
+      padding-left: $size * 1em;
+      padding-right: $size * 1em;
+   }
+}
+
+$centered-text-sizes: (
+   sm: 0.9em,
+   md: 1.25em,
+   lg: 1.5em,
+);
+
+.centered-text {
+   text-align: center;
+}
+
+@each $name, $size in $centered-text-sizes {
+   .centered-text-#{$name} {
+      font-size: $size;
+      text-align: center;
+   }
+}
+
+a.disable-link {
+   color: #bbb;
+   cursor: default;
+   font-style: italic;
+   pointer-events: none;
+}

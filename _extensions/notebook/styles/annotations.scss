@@ -1,0 +1,76 @@
+/************************
+ * annotations: subheadings, plain old english, and reading pointers
+ ************************/
+
+/*-- scss:rules --*/
+
+/*
+  ::: {.subheading}
+  This is a section subheading.
+  :::
+*/
+.subheading {
+   margin-left: -0.4em;
+   margin-top: -4px;
+}
+
+.subheading>p {
+   display: inline-block;
+   background-color: #f9ffff;
+   border: 1pt solid #e4edee;
+   color: #787878;
+   font-weight: 800;
+   padding: 0 6px;
+}
+
+.poe {
+   color: #796f56;
+   font-family: 'Times New Roman', Times, serif;
+   font-style: italic;
+}
+
+.poe::before {
+   content: "POE: ";
+   font-family: cursive;
+   font-weight: bold;
+}
+
+$pointer-labels: (
+   prepare: "All things are ready, if our mind be so",
+   see-also: "Also see",
+   see-more: "For more information",
+);
+
+@each $name, $label in $pointer-labels {
+   .#{$name} {
+      background-color: #f0ffff;
+      border: 1pt solid #d2dde6;
+      border-radius: 3px;
+      display: block;
+      width: fit-content;
+      font-size: 0.9em;
+      margin-bottom: 1.0em;
+      padding: 2pt 28pt 6pt 6pt;
+   }
+
+   .#{$name}::before {
+      background-color: none;
+      color: #99a;
+      content: $label;
+      display: block;
+      font-size: 1.1em;
+      font-weight: bold;
+      position: relative;
+   }
+
+   .#{$name}>p,
+   .#{$name}>ul,
+   .#{$name}>ol {
+      margin-bottom: 0;
+   }
+
+   .#{$name}>ul>li,
+   .#{$name}>ol>li {
+      padding-bottom: 0.08em;
+   }
+}
