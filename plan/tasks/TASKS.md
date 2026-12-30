@@ -38,11 +38,13 @@ Quarto's `link-external-icon` and the stylesheet's `a[target="_blank"]::after` r
 Every site repeats the same HTML options. Move the ones they agree on; a site's own value still wins.
 
 ### Details
-`grid`, `code-fold` and the mermaid theme differ between sites, so they stay in each `_quarto.yml`.
+- `grid` and `code-fold` differ between sites, so they stay in each `_quarto.yml`.
+- The mermaid theme differs too, but `neutral` becomes the default for all of them.
 
 ### Test
 1. Render the example site, which sets none of the shared options: expect a table of contents, a last-modified date and full page layout.
-2. Set `toc: false` under `notebook-html` in its `_quarto.yml` and render: expect no table of contents. Revert.
+2. Open its code page: expect gray mermaid diagrams.
+3. Set `toc: false` under `notebook-html` in its `_quarto.yml` and render: expect no table of contents. Revert.
 
 ## [x] feat(tools): Move `qbld.mak` and `qlv` into the extension
 See `SPEC.md` › Build tools for the changes `qbld.mak` needs.
@@ -65,7 +67,7 @@ Replace "Not yet defined" in `GUIDE.md`, and explain in `README.md` how to insta
 ### Test
 1. Follow the README in an empty Quarto website: expect a rendered page with the notebook styles.
 
-## [~] refactor(sps-622): Convert the site to the extension
+## [x] refactor(sps-622): Convert the site to the extension
 Replace the site's own styles, tooltips, filter and makefile with the extension. The site should look the same.
 
 ### Details
@@ -76,8 +78,9 @@ Replace the site's own styles, tooltips, filter and makefile with the extension.
 1. In sps-622, compare the compiled CSS from before and after: expect no differences apart from the `.shouting` image path.
 2. Run `make -f qbld.mak help`: expect the same targets as before, plus `links`.
 3. After a full render, open `causality.html`: expect the `.shouting` picture, and one arrow after each external link.
+4. Run `grep -L 'content="neutral"' $(grep -l mermaid-theme docs/*.html)`: expect no output. A page listed here did not use the extension.
 
-## [~] fix(sps-622): Retarget links to sps-605
+## [x] fix(sps-622): Retarget links to sps-605
 sps-605's site is gone. Point its links in the sidebar, the glossary and the math page at the math notebook, and drop the unused `_variables.yml` entry.
 
 ### Test

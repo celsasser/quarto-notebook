@@ -54,7 +54,7 @@ Quarto requires `_extension.yml` at the top. Everything else is grouped by what 
 
 A site selects it with `format: notebook-html`. It requires Quarto 1.9 or later.
 
-`_extension.yml` carries `theme`, `filters`, `include-after-body: includes/tooltips.html`, `link-external-newwindow: true` and `embed-resources: false`. It also sets the page defaults the sites agree on: `callout-appearance`, `date`, `date-format`, `page-layout: full`, `toc`, `toc-depth` and `toc-expand`. A site's own value wins. `grid`, `code-fold` and the mermaid theme differ between sites, so they stay in each `_quarto.yml`. sps-602, sps-606, sps-607, sps-624 and math do not set `page-layout` today; check their pages when converting them.
+`_extension.yml` carries `theme`, `filters`, `include-after-body: includes/tooltips.html`, `link-external-newwindow: true` and `embed-resources: false`. It also sets the page defaults the sites agree on: `callout-appearance`, `date`, `date-format`, `page-layout: full`, `toc`, `toc-depth` and `toc-expand`, plus the neutral mermaid theme. A site's own value wins, so converting a site also removes its own mermaid theme. `grid` and `code-fold` differ between sites, so they stay in each `_quarto.yml`. sps-602, sps-606, sps-607, sps-624 and math do not set `page-layout` today; check their pages when converting them.
 
 ### Styles
 
@@ -188,7 +188,7 @@ Out of scope: sps-605 (retired), `nb-map`, the `assigned/` and `labs/` sub-proje
 On `working`:
 
 1. `audit`, then settle each class the extension does not define. A generic one goes in the extension, usually as one entry in `$callouts`. A site-specific one goes in `styles/site.scss`.
-2. `theme`, then `compare`. The owner approves the visual differences.
+2. `theme`, then `compare`. The owner approves the visual differences. `theme` also has to change `format: html` in a page's own front matter to `notebook-html`; a page that keeps `html` skips the extension without any warning. sps-602, sps-607, sps-624, ucsd-appdsp, ucsd-sigsys and math have pages that set `format`.
 3. `links` and `freeze`.
 4. Add `version:` if it is missing, and retarget any [sps-605 links](#sps-605-links).
 5. Render the full site, which executes all code and needs the site's Python or R environment. Spot check, commit, and squash-merge to `main`.

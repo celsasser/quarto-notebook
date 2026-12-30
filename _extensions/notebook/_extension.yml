@@ -13,6 +13,8 @@ contributes:
         - filters/url-filter.lua
       include-after-body: includes/tooltips.html
       link-external-newwindow: true
+      mermaid:
+        theme: neutral
       page-layout: full
       theme:
         - cosmo

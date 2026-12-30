@@ -40,7 +40,5 @@ format:
       gutter-width: 1.5em
       margin-width: 280px
       sidebar-width: 280px
-    mermaid:
-      theme: forest
     theme:
       - styles/site.scss
