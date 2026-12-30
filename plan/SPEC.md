@@ -4,15 +4,14 @@
 
 ## Decisions Needed
 
-1. **For sites that use the GitHub workflow, does it commit `docs/` or publish straight to GitHub Pages?**
-   - Proposal: publish directly. Committed builds are the main cause of repo bloat, and a build hash is only accurate when CI does the build. Committing `docs/` keeps the current Pages settings but keeps the bloat too.
-   - Background: [Build workflow](#build-workflow-optional)
-2. **Can this repo be public?**
-   - It is private today, and `quarto add celsasser/quarto-notebook` may not be able to download it (untested). If it stays private, `notebooks new` and `notebooks update` install from a local clone of this repo instead. Sites build the same either way, because they commit their copy.
-   - Background: [Shared extension](#shared-extension-celsasserquarto-notebook)
+None right now. Smaller open points are in [Versioning](#versioning-open-task) and the wish list candidates.
 
 ## Decided
 
+- **2026-12-30: this repo will be public**, so `quarto add celsasser/quarto-notebook` works from any machine. The site registry stays out of it, in the private `machine` repo.
+- **2026-12-30: a GitHub workflow builds and publishes each site** on every push to `main`, straight to GitHub Pages. Working directly on `main` becomes normal; branches remain for larger work. See [Build workflow](#build-workflow).
+- **2026-12-30: `docs/` is no longer committed.** It is still built locally, but git ignores it. `_freeze/` is committed.
+- **2026-12-30: render locally before pushing.** CI installs only Quarto and does not execute code.
 - **2026-12-30: one standalone repo with three parts**, an extension, a starter and a CLI. Not a submodule. See [What This Repo Is](#what-this-repo-is).
 - **2026-12-30: a notebook never depends on files outside its own folder.** It renders, builds and checks its links from a plain clone, plus installed programs (Quarto, Python, R, make).
 - **2026-12-30: if we will want to update a file later, it goes in the extension, not the starter.** The starter writes a file once; after that the site owns it and edits it directly.
@@ -28,9 +27,9 @@
 | 3 | External links open in their own tab | core | Designed: sps-622's `url-filter.lua` ships in the extension. See [External links](#external-links) |
 | 4 | Freeze | core | Designed: [Freeze](#freeze) |
 | 5 | Version shown on every site | core | sps-622's model, open details: [Versioning](#versioning-open-task) |
-| 6 | Build hash next to the version | low | Open: [Versioning](#versioning-open-task) |
+| 6 | Build hash next to the version | core | Raised from low, because CI builds make it accurate and useful: [Versioning](#versioning-open-task) |
 | 7 | New-site starter: `_quarto.yml`, `.gitignore`, `favicon.png`, `images/logo.png` | core | New: [New-site starter](#new-site-starter) |
-| 8 | Optional GitHub workflow that builds `docs/` | optional | New: [Build workflow](#build-workflow-optional) |
+| 8 | GitHub workflow that builds and publishes the site | core | Decided: [Build workflow](#build-workflow) |
 | 9 | Move the Quarto tools here from `~/Develop/machine/bin` | core | Decided: [Quarto tools](#quarto-tools) |
 | 10 | History pruning | core | Designed: [History rewrite](#history-rewrite) |
 | 11 | Convert the eleven existing sites | core | Designed: [Execution Order](#execution-order) |
@@ -64,7 +63,7 @@ The cost is that updates are not automatic: each site runs `quarto update`. `not
 
 ## Context
 
-There are eleven Quarto notebook sites. They began from one template and have drifted apart. Each has its own `styles.css`. Only sps-622 uses freeze and tooltips. External links are forced open in a new window by hand, using about 690 `{target=_blank}` attributes. Repo histories are bloated by years of committed `docs/` builds, including the old embedded-resource HTML. The goal is one shared look and behavior with a few per-site settings, scripted wherever possible, and smaller repos. `docs/` stays the default deploy mechanism; a GitHub workflow is optional per site.
+There are eleven Quarto notebook sites. They began from one template and have drifted apart. Each has its own `styles.css`. Only sps-622 uses freeze and tooltips. External links are forced open in a new window by hand, using about 690 `{target=_blank}` attributes. Repo histories are bloated by years of committed `docs/` builds, including the old embedded-resource HTML. The goal is one shared look and behavior with a few per-site settings, scripted wherever possible, and smaller repos. A GitHub workflow replaces the committed `docs/` as the deploy mechanism.
 
 Already true everywhere: no embedded resources, sidebar navigation, `output-dir: docs`, `link-external-newwindow: true`. Python and R versions are not standardized and are out of scope.
 
@@ -117,7 +116,7 @@ _extensions/notebook/
 
 ### Script: `bin/notebooks`
 
-A Python CLI in this repo (ruamel.yaml for comment-preserving `_quarto.yml` edits). The repo registry lives in `etc/notebooks.toml`: name, path, remote. Every subcommand defaults to a dry run that prints a diff; `--apply` writes the changes.
+A Python CLI in this repo (ruamel.yaml for comment-preserving `_quarto.yml` edits). The site registry (name, path, remote) lives in `~/Develop/machine/etc/notebooks.toml`, because this repo will be public. Every subcommand defaults to a dry run that prints a diff; `--apply` writes the changes.
 
 | Subcommand | Does |
 |---|---|
@@ -151,18 +150,19 @@ Then `compare` shows what will change visually, and you approve it.
 ### Freeze
 
 - Add `freeze: auto`. The first full render executes everything and needs each repo's environment working (R repos need their packages; mixed R + Python repos go through knitr + reticulate).
-- Commit `_freeze/` alongside `docs/`. In sps-622 it is 73 MB, against 270 MB for `docs/`, so it also adds to repo growth.
-- Freeze applies only to full site renders. `quarto render <file>` always executes, so `qbld.mak mods` re-executes every file it rebuilds.
-- **math** sets `freeze: false # Always re-execute everything` on purpose. This plan switches it to `auto`. Revert it in that repo if the reason still holds.
+- Commit `_freeze/`; CI depends on it. In sps-622 it is 73 MB, so it still adds some repo growth, though far less than the 270 MB `docs/` did.
+- Freeze applies only to full site renders. `quarto render <file>` always executes, so `qbld.mak mods` re-executes every file it rebuilds and updates its `_freeze/` entry.
+- Quarto decides whether a frozen result is current by hashing the whole `.qmd`. Any edit to a page with code, even a typo fix, needs a local render before the push.
+- **math** sets `freeze: false # Always re-execute everything` on purpose. It has to switch to `auto`, because the workflow cannot execute code.
 
 ### History rewrite
 
-Keep the `.qmd` source history and drop the build output from past commits. `docs/` keeps being committed from now on.
+Keep the `.qmd` source history and drop the build output from past commits. Since `docs/` is no longer committed, this is a one-time job per site.
 
-1. Preconditions: standardization is merged to `main`, the tree is clean, and everything is pushed.
+1. Preconditions: standardization is merged to `main`, the site publishes from the workflow, the tree is clean, and everything is pushed.
 2. Back up with `git clone --mirror <remote> ~/Develop/backup/<repo>.git`.
 3. Run `git filter-repo --analyze` and review the largest paths and blobs. Add any other bloat paths (for example old PDFs or data) to the strip list.
-4. Copy the current `docs/` and `_freeze/` aside. Run `git filter-repo --invert-paths --path docs --path _freeze [--path ...]`. Restore the copies and commit `chore(build): re-add rendered site`.
+4. Copy the current `_freeze/` aside. Run `git filter-repo --invert-paths --path docs --path _freeze [--path ...]`. Restore `_freeze/` and commit `chore(build): re-add freeze results`.
 5. Re-add `origin` (filter-repo removes it), then `git push --force origin main`. Recreate `working` from `main` and force-push it.
 6. Run `git reflog expire --expire=now --all && git gc --prune=now --aggressive`, then compare sizes before and after.
 7. **Other machines must re-clone. Do not pull.** GitHub's reported repo size shrinks only after its own garbage collection.
@@ -176,11 +176,10 @@ Give every site a version where it doesn't have one, then decide how versions ge
 - **Today (2026-12-10):** six repos have `version:` in `_variables.yml` (sps-622, jrn-tech, language, llms, math, ucsd-appdsp). Five do not: sps-602, sps-606, sps-607, sps-624, ucsd-sigsys.
 - **Model:** sps-622, which works well enough. `_variables.yml` holds `version: 1.17`, `index.qmd`'s title shows `v{{< var version >}}`, and each milestone gets a `Bump version (vX.Y)` commit before the `Working (vX.Y) -> main` PR. A footer line (`footer: "v{{< var version >}}"`) is already in `_quarto.yml`, commented out.
 - **Options to weigh:**
-  - A build hash (short commit SHA) shown alongside the version, so a rendered page identifies the exact source it came from. Could be written into `_variables.yml` by the `notebooks` CLI or a pre-render script.
+  - How the build hash (short commit SHA) reaches the page. The workflow knows the commit it is building, so it can pass the hash to the render. A local build has to show something else, such as `dev`.
+  - When to bump the version. Today a bump goes with each milestone PR; work done directly on `main` has no such moment.
   - Once all sites are standardized, a workflow that bumps the minor or major version automatically, e.g. a `notebooks version --minor|--major` subcommand.
-
-- **Footer:** it was commented out because a version change needs a full build to reach every page. With freeze, a full build executes no unchanged code, so the footer is worth another look.
-- **Hash limitation:** when `docs/` is committed with its source, a page cannot contain the hash of its own commit. It can only show the parent commit. A build workflow does not have this problem, so the hash fits best there.
+- **Footer:** it was commented out because a version change needs a full build to reach every page. The workflow always does a full build, so the footer can come back and is a natural place for the version and hash.
 
 ### New-site starter
 
@@ -188,7 +187,8 @@ Files a new site gets once and then owns:
 
 - `_quarto.yml`: title, sidebar skeleton, `freeze: auto`, `format: notebook-html`
 - `_variables.yml`: `version: 0.1`
-- `.gitignore`: the eleven existing files are near copies of one R template plus Quarto and Python entries. Merge them into one.
+- `.gitignore`: the eleven existing files are near copies of one R template plus Quarto and Python entries. Merge them into one and add `/docs/`.
+- `.github/workflows/publish.yml`: see [Build workflow](#build-workflow)
 - `favicon.png` (root) and `images/logo.png`: generic placeholders to replace
 - `index.qmd` with the version in its title
 - `styles/site.scss`: the per-site settings, ready to fill in
@@ -201,14 +201,27 @@ Quarto's own commands do not fit:
 - `quarto create project website` makes a bare site. It has no hook for our own files.
 - `quarto use template` skips dotfiles by default, including `.gitignore`, and would copy this repo's `plan/` and `bin/` unless they are listed in `.quartoignore`.
 
-### Build workflow (optional)
+### Build workflow
 
-A GitHub workflow, switched on per site, that renders when `main` changes. This allows working directly on `main`.
+A GitHub workflow in each site renders and publishes when `main` changes, whether by a direct commit or a merged PR. Branches do not publish.
 
-- With `_freeze/` committed and current, CI needs only Quarto, not Python or R. If someone forgets to render locally, CI tries to execute the code and fails, which is a useful signal.
-- **Decide where the output goes:**
-  - Commit `docs/` back to `main`: GitHub Pages settings stay as they are, but every build still adds to the history and each push needs a pull afterwards.
-  - **Proposal:** deploy straight to GitHub Pages and stop committing `docs/`. This removes the main cause of repo bloat, so history pruning becomes a one-time job for that site.
+- **Routine:** edit, render locally (`make -f qbld.mak mods`), commit the page with its `_freeze/` changes, push.
+- **CI needs only Quarto.** If a page with code was not rendered locally, CI tries to execute it and fails. A failed build leaves the live site as it was.
+- **Keep `publish.yml` thin.** GitHub requires it in `.github/workflows/`, so the extension cannot carry it. It should install Quarto, run `make -f qbld.mak site`, and deploy; the build logic stays in the extension's `qbld.mak`, which updates can reach.
+- Pin the Quarto version so CI matches the local machines.
+- A new push cancels a build still in progress.
+- **Switching a site over, in this order**, so it never goes down:
+  1. Commit a current `_freeze/`.
+  2. Change the repo's Pages source from the `docs/` folder to GitHub Actions.
+  3. Push the workflow and confirm that the published site is right.
+  4. Add `/docs/` to `.gitignore` and run `git rm -r --cached docs`.
+- **Fresh clones have no `docs/`.** Run `make -f qbld.mak site` first, which uses the frozen results. Running `mods` first would execute every page.
+
+Cost (checked 2026-12-30): expected to be zero.
+
+- Private repos get a monthly allowance: $12 on Free, $18 on Pro. A Linux runner costs $0.006 per minute, so Pro covers about 3,000 minutes, or 300 ten-minute builds. Public repos are free.
+- Use Linux runners; macOS costs about ten times as much.
+- Uploaded sites count toward artifact storage (500 MB on Free, 1 GB on Pro) until they expire. Keep them for one day.
 
 ### Quarto tools
 
@@ -223,7 +236,7 @@ In `~/Develop/machine/bin` today:
 | `pyenvaudit` | Audits Python environments, reads `.qmd` among others | Leave in `machine`; it is not Quarto-specific |
 
 - Each site keeps a one-line `qbld.mak` that includes the extension's, so `make -f qbld.mak site` works as it does today. Updates reach every machine through the site's own git repo.
-- The install path depends on the source: `_extensions/notebook/` from a local clone, `_extensions/celsasser/notebook/` from GitHub. The include line should find either one, or we settle on one source.
+- Sites install from GitHub, so the include line points at `_extensions/celsasser/notebook/qbld.mak`. Installing from a local clone puts it in `_extensions/notebook/` instead, which matters when testing unpublished changes.
 - The `help` target greps `$(MAKEFILE_LIST)`, which now holds two files. It needs `grep -h`.
 - Add a target to `qbld.mak` that runs `qlv`.
 - `qbld.mak` release mode watches `styles.css`, which goes away. It should watch `styles/` and `_extensions/`.
@@ -243,15 +256,16 @@ sps-605 is retired. Its content was dispersed to sps-606 and math, and its GitHu
 ## Execution Order
 
 1. **Prereqs:** check `quarto --version` on every machine. Install git-filter-repo. Write `notebooks` with `audit` and run it.
-2. **Build the extension** from sps-622. Publish `celsasser/quarto-notebook`.
+2. **Build the extension** from sps-622. Review what `plan/` and its git history reveal (private repo names, local paths), then make `celsasser/quarto-notebook` public.
 3. **Pilot on sps-622:** switch to the extension. `compare` should show no differences, and the site should look identical. Settle the link-icon question.
-4. **Pilot on jrn-tech** (smallest repo, no code): run the full pipeline end to end, including `history`.
+4. **Pilot on jrn-tech** (smallest repo, no code): run the full pipeline end to end, including the workflow and `history`. Then switch sps-622 to the workflow, which tests frozen results in CI and gives a real build time.
 5. **Roll out to the other nine, one at a time, on `working`:**
    - `audit`, style merge, `theme`, `compare`
    - `links`, `freeze`
    - add `version:` to `_variables.yml` if missing (see [Versioning](#versioning-open-task))
    - full render, spot check, commit
    - PR, squash-merge to `main`
+   - switch to the workflow (see [Build workflow](#build-workflow))
 6. **History:** run `history` on each repo after its merge, then re-clone on the other machines.
 
 ## Verification
@@ -260,5 +274,6 @@ sps-605 is retired. Its content was dispersed to sps-606 and math, and its GitHu
 - **Links:** in the rendered `docs/`, every external Markdown link has `target="_blank"` and no internal link has it. On the published site, a link to another notebook opens in a new tab. `grep -r 'target=' --include='*.qmd'` returns nothing.
 - **Self-contained:** a fresh clone of a site, on a machine without this repo, renders and runs `qbld.mak`.
 - **Tooltips:** a `data-tip` element shows its tooltip in every site.
+- **Workflow:** a push to `main` updates the published site, CI executes no code, and `git ls-files docs` returns nothing.
 - **Freeze:** a second full render executes no code and finishes quickly. `_freeze/` is committed.
 - **History:** `git count-objects -vH` shows the reduction, a fresh clone renders, and the GitHub Pages site loads after the force-push.
