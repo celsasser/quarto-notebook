@@ -10,6 +10,7 @@ website:
   page-navigation: true
   sidebar:
     collapse-level: 1
+    footer: "v{{< var version >}} ({{< env NOTEBOOK_BUILD dev >}})"
     style: docked
     title: "Notebook Example"
     contents:

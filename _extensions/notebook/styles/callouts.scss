@@ -4,6 +4,9 @@
  * Each entry becomes a class. `label` is the default title, replaced by a
  * `data-label` attribute when one is given; every other key is a CSS property
  * applied to the box.
+ *
+ * `$callout-kinds` names the type of a box in small print on the right, once
+ * `data-label` has replaced its default title. `data-kind` replaces the name.
  ************************/
 
 /*-- scss:rules --*/
@@ -48,6 +51,46 @@ $callouts: (
       .#{$name}:not([data-label])::before {
          content: map.get($style, label);
       }
+   }
+}
+
+$callout-kinds: (
+   definition: "Definition",
+   definitions: "Definitions",
+   derivation: "Derivation",
+   example: "Example",
+   examples: "Examples",
+   explanation: "Explanation",
+   exploration: "Exploration",
+   formula: "Formula",
+   history: "History",
+   note: "Note",
+   proof-ce: "Proof",
+   solution-ce: "Solution",
+   theorem: "Theorem",
+);
+
+@each $name, $kind in $callout-kinds {
+   .#{$name}[data-label] {
+      position: relative;
+   }
+
+   .#{$name}[data-label]::before {
+      padding-right: 6em;
+   }
+
+   .#{$name}[data-label]::after {
+      color: #aaabb1;
+      content: $kind;
+      font-size: 0.75rem;
+      font-weight: bold;
+      position: absolute;
+      right: 12px;
+      top: 13px;
+   }
+
+   .#{$name}[data-label][data-kind]::after {
+      content: attr(data-kind);
    }
 }
 

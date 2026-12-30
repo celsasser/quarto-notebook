@@ -89,3 +89,6 @@ Part 1 of `/milestone-test`. Runs at the end of every milestone, before the mile
 4. `grep -c 'img-fluid{' docs/site_libs/bootstrap/bootstrap-*.min.css`: expect 1 or more. Zero means that a style layer has the same name as a Bootstrap partial and replaced it.
 5. Open every page in the sidebar: expect each box, highlight and diagram to match the class name written in it.
 6. On the links page, hover over "convolution": expect a dark tooltip.
+7. Look below the sidebar's last entry: expect the version followed by `(dev)`, and no scrollbar in the sidebar.
+8. `cd cli && python3 -m unittest`: expect all green. The history test is skipped unless `git-filter-repo` is installed. Report the test count; a drop is as much a finding as a failure.
+9. `bin/notebooks audit all`: expect a report for every site and no errors.

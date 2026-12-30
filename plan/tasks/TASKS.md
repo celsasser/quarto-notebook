@@ -1,94 +1,96 @@
-# Milestone v0.1
-The extension, an example site that exercises it, and sps-622 converted to it. See `SPEC.md` › Extension.
+# Milestone v0.2
+The CLI's conversion commands and the publishing workflow, proven on jrn-tech and sps-622. See `SPEC.md` › CLI and `SPEC.md` › Publishing.
 
-## [x] feat(extension): Create the `notebook-html` format
-Package sps-622's styles, tooltips and link filter as a Quarto extension, laid out as in `SPEC.md` › Extension.
-
-### Details
-- `quarto add` and `quarto update` read the version from `_extension.yml`. Start at `0.1.0`.
-- sps-622's `styles/site.scss` becomes `chrome.scss`.
-
-### Test
-1. In an empty Quarto website, run `quarto add <path to this repo> --no-prompt`: expect every file under `_extensions/notebook/` to be copied, including `tools/`.
-2. Set `format: notebook-html` and render a page with an external link and a `data-tip` span: expect `target="_blank"` on the link and a call to `tippy("[data-tip]"` in the page.
-
-## [x] feat(styles): Add per-site settings
-Declare the sidebar-title properties and `$highlight-color` as `!default` variables in `settings.scss`. See `SPEC.md` › Per-site settings.
+## [x] feat(cli): Create the `notebooks` command
+A Python CLI that reads the site registry and runs a subcommand on one site or all of them. It prints a diff by default and writes only with `--apply`.
 
 ### Details
-- The sidebar-title defaults are sps-622's current values.
-- `$highlight-color` colors `.hl-default`. It defaults to yellow, but sps-622 uses green (`#d0f9e4`) today and has to set it.
+- The registry is `~/Develop/machine/etc/notebooks.toml`. `--registry` overrides it, which the tests rely on.
+- `--apply` refuses a site with uncommitted changes, so every conversion can be undone with git.
 
 ### Test
-1. In the example site, set `$sidebar-title-color: red;` under `scss:defaults` in `styles/site.scss` and render: expect a red sidebar title, with its font and shadow unchanged. Revert.
+1. Run `bin/notebooks list`: expect the eleven sites with their paths.
+2. Run `bin/notebooks freeze jrn-tech` twice: expect the same diff both times and no change in the site's `git status`.
+3. With an uncommitted change in a site, run any subcommand with `--apply`: expect a refusal that names the site.
 
-## [x] fix(styles): Supply the `.shouting` image from the extension
-The stylesheet loads `images/shouting.png` from the site, and a site without that file fails to render. Embed the image in the stylesheet.
-
-### Test
-1. Confirm that `example/images/shouting.png` does not exist, then render the example site: expect the picture on the `.shouting` callout.
-
-## [x] fix(links): Draw one arrow after an external link
-Quarto's `link-external-icon` and the stylesheet's `a[target="_blank"]::after` rule draw two arrows on top of each other. Keep the stylesheet's.
-
-### Test
-1. Open the example site's links page: expect one arrow after each external link, the same for links to `celsasser.github.io` and to other hosts, and none after internal links.
-
-## [x] feat(extension): Move shared page defaults into the extension
-Every site repeats the same HTML options. Move the ones they agree on; a site's own value still wins.
+## [x] feat(cli): Add `audit`
+Report what stands between a site and the shared setup. See `SPEC.md` › CLI for the list.
 
 ### Details
-- `grid` and `code-fold` differ between sites, so they stay in each `_quarto.yml`.
-- The mermaid theme differs too, but `neutral` becomes the default for all of them.
+Class names come from the compiled extension, not from its source, because loops generate most of them.
 
 ### Test
-1. Render the example site, which sets none of the shared options: expect a table of contents, a last-modified date and full page layout.
-2. Open its code page: expect gray mermaid diagrams.
-3. Set `toc: false` under `notebook-html` in its `_quarto.yml` and render: expect no table of contents. Revert.
+1. Run `bin/notebooks audit sps-622`: expect no undefined classes that the site used the extension for, no `target=` attributes and `freeze: auto`.
+2. Run `bin/notebooks audit jrn-tech`: expect 71 `target=` attributes and no freeze setting before its conversion.
 
-## [x] feat(tools): Move `qbld.mak` and `qlv` into the extension
-See `SPEC.md` › Build tools for the changes `qbld.mak` needs.
-
-### Test
-1. In the example site, run `make -f qbld.mak help`: expect one line per target, with no file names in front.
-2. Run `make -f qbld.mak links` after a render: expect no broken links and exit code 0.
-3. Add a link to `missing.html` to a page, render, and repeat: expect the page and link to be reported and a failure. Revert.
-4. At least two seconds after a render, run `touch styles/site.scss`, then `make -n -f qbld.mak mods`: expect nothing to rebuild. Repeat with `MODE=release`: expect every page to be listed.
-
-## [x] test(extension): Add an example site
-A small site in `example/` that shows every callout, panel, highlight, annotation and utility class, plus links and tooltips. It has no code cells, so it renders with Quarto alone.
-
-### Test
-1. Compare the classes defined in `_extensions/notebook/styles/` with those used in `example/*.qmd`: expect every class an author types to be used. Classes that Quarto generates (`cell-output-*`, `sidebar`, `tippy-box`, ...) do not count.
-
-## [x] docs: Define the milestone baseline and write the README
-Replace "Not yet defined" in `GUIDE.md`, and explain in `README.md` how to install, configure and update the extension.
-
-### Test
-1. Follow the README in an empty Quarto website: expect a rendered page with the notebook styles.
-
-## [x] refactor(sps-622): Convert the site to the extension
-Replace the site's own styles, tooltips, filter and makefile with the extension. The site should look the same.
+## [x] feat(cli): Add `theme`, `freeze` and `links`
+The three commands that edit a site. See `SPEC.md` › CLI.
 
 ### Details
-- The extension reaches `main` only with this milestone's PR. Until then, install it into `_extensions/celsasser/notebook/`, where `quarto add celsasser/quarto-notebook` will later put it.
-- A full render is run by the owner, not by an agent (sps-622's `CLAUDE.md`).
+- Comments and quoting in `_quarto.yml` have to survive.
+- A page that sets `format: html` in its own front matter skips the extension without a warning. `theme` has to change it to `notebook-html`.
+- `links` leaves a block that holds any attribute besides `target` and `rel`, and lists it.
+- `links` also covers links in `_variables.yml`, but not sidebar entries in `_quarto.yml`.
 
 ### Test
-1. In sps-622, compare the compiled CSS from before and after: expect no differences apart from the `.shouting` image path.
-2. Run `make -f qbld.mak help`: expect the same targets as before, plus `links`.
-3. After a full render, open `causality.html`: expect the `.shouting` picture, and one arrow after each external link.
-4. Run `grep -L 'content="neutral"' $(grep -l mermaid-theme docs/*.html)`: expect no output. A page listed here did not use the extension.
+1. Run the test suite: expect all green.
+2. Run `bin/notebooks theme jrn-tech` before its conversion: expect a diff that touches `_quarto.yml`, `styles.css`, `styles/site.scss` and `qbld.mak`, and nothing else in `_quarto.yml` than the format block.
 
-## [x] fix(sps-622): Retarget links to sps-605
-sps-605's site is gone. Point its links in the sidebar, the glossary and the math page at the math notebook, and drop the unused `_variables.yml` entry.
+## [x] feat(cli): Add `compare`
+Show, selector by selector, what the extension changes in a site's look.
 
 ### Test
-1. In sps-622, run `git grep sps-605-notes -- '*.qmd' '*.yml'`: expect no results.
-2. Open each replacement link: expect the matching topic, not a 404.
+1. Run `bin/notebooks compare jrn-tech` before its conversion: expect a list of selectors with the old and new value of each property that differs.
 
-## [x] fix(sps-622): Repair broken links
-Eight links point at headings that were renamed or leave off `.qmd`, and `pca.qmd` shows a figure that was never added. They predate the extension.
+## [x] feat(cli): Add `publish` and `untrack`
+`publish` adds the workflow and the version footer. `untrack` takes `docs/` out of git once the workflow is live.
 
 ### Test
-1. In sps-622, run `make -f qbld.mak links`: expect no broken links and exit code 0.
+1. Run `bin/notebooks untrack` on a site whose Pages source is still the `docs/` folder: expect a refusal.
+
+## [x] feat(cli): Add `update` and `history`
+`update` refreshes the extension in one site or all. `history` runs the rewrite in `SPEC.md` › History rewrite.
+
+### Details
+`history` never pushes. It works in a fresh clone and prints the force-push commands for the owner to run.
+
+### Test
+1. Run `bin/notebooks update sps-622`: expect "up to date" or a version change, and no change to files the site owns.
+2. Run `bin/notebooks history` on a site that still tracks `docs/`: expect a refusal.
+
+## [~] feat(extension): Add the publishing workflow
+A thin `publish.yml` that installs Quarto, runs `make -f qbld.mak site` and deploys to GitHub Pages. See `SPEC.md` › Workflow.
+
+### Details
+Quarto cannot build a page that has code and no current frozen result without Python or R. That failure is wanted; do not install either.
+
+### Test
+1. Push to `main` in a site that uses it: expect the published page to show the short hash of that commit in the sidebar footer.
+2. Render locally: expect `dev` in place of the hash.
+
+## [x] feat(styles): Name a callout's type beside a custom title
+jrn-tech and llms show the type of a callout, such as "Explanation", in small print on the right. Move that into the extension.
+
+### Details
+Show it only with a custom title. Beside a default title it would repeat the same word.
+
+### Test
+1. Open the example site's callouts page: expect "Definition" at the right of "Eigenvector", "Background" at the right of "Sine Waves", and nothing at the right of a default title.
+
+## [~] refactor(jrn-tech): Convert, publish and rewrite
+Take jrn-tech through every step in `SPEC.md` › Steps per site.
+
+### Details
+The two `.afphoto` logos stay in git, already shrunk. Pass each to `history` with `--latest`, or the old versions stay in the history.
+
+### Test
+1. Run `bin/notebooks audit jrn-tech`: expect nothing left to do.
+2. Open the published site: expect the shared look and a build hash in the footer.
+3. Compare the size of a fresh clone with the 51 MB it had before: expect a clear reduction.
+
+## [ ] feat(sps-622): Publish through the workflow
+Switch sps-622 from its committed `docs/` to the workflow.
+
+### Test
+1. Push to `main`: expect the workflow to finish without executing code. Note the build time in `SPEC.md` › Workflow.
+2. Run `git ls-files docs`: expect no output.
