@@ -60,6 +60,7 @@ A site selects it with `format: notebook-html`. It requires Quarto 1.9 or later.
 
 - The source is sps-622's `styles/`. Its `site.scss` holds shared rules, so it becomes `chrome.scss`, with the hard-coded sidebar-title values moved to `settings.scss`.
 - `settings.scss` is new. sps-622 has no `!default` variables today.
+- A callout with a custom title (`data-label`) names its type in small print on the right, such as "Explanation". It is left out when the title is the default, where it would only repeat it. `data-kind` replaces the name.
 - Images are embedded as data in `embedded-images.scss`. Quarto resolves a stylesheet `url()` against the site's root, never the extension, and the render fails if the file is missing.
 - Do not name a layer after a Bootstrap partial (`utilities`, `helpers`, `variables`, `mixins`, `images`, ...). Bootstrap's `@import` picks it up instead of its own. The build then fails or, worse, succeeds with rules missing.
 
@@ -215,7 +216,7 @@ A one-time job per site that keeps the `.qmd` history and drops old builds. It n
 
 1. Confirm that the site publishes from the workflow, the tree is clean, and everything is pushed.
 2. In a fresh clone, run `git filter-repo --analyze` to find other large paths, such as old PDFs or data.
-3. Run `history --apply`, with `--strip <path>` for each of them. It makes a mirror backup and a rewritten clone in `~/Develop/backup/`, keeps the current `_freeze/`, and reports both sizes.
+3. Run `history --apply`, with `--strip <path>` for each one to drop, or `--latest <path>` to keep only its current version. Affinity originals (`.afphoto`) stay in git, so shrink them first and use `--latest`. The command makes a mirror backup and a rewritten clone in `~/Develop/backup/`, keeps the current `_freeze/`, and reports both sizes.
 4. Check the rewritten clone, then force-push `main` and a new `working` from it, using the commands it prints.
 5. **Re-clone on the other machines. Do not pull.** GitHub's reported size shrinks only after its own garbage collection.
 

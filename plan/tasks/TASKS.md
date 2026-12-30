@@ -68,11 +68,20 @@ Quarto cannot build a page that has code and no current frozen result without Py
 1. Push to `main` in a site that uses it: expect the published page to show the short hash of that commit in the sidebar footer.
 2. Render locally: expect `dev` in place of the hash.
 
+## [x] feat(styles): Name a callout's type beside a custom title
+jrn-tech and llms show the type of a callout, such as "Explanation", in small print on the right. Move that into the extension.
+
+### Details
+Show it only with a custom title. Beside a default title it would repeat the same word.
+
+### Test
+1. Open the example site's callouts page: expect "Definition" at the right of "Eigenvector", "Background" at the right of "Sine Waves", and nothing at the right of a default title.
+
 ## [~] refactor(jrn-tech): Convert, publish and rewrite
 Take jrn-tech through every step in `SPEC.md` › Steps per site.
 
 ### Details
-jrn-tech has a second label on the right of a callout's title, set with `data-kind`. The extension has nothing like it. Decide whether it moves into the extension or stays in the site.
+The two `.afphoto` logos stay in git, already shrunk. Pass each to `history` with `--latest`, or the old versions stay in the history.
 
 ### Test
 1. Run `bin/notebooks audit jrn-tech`: expect nothing left to do.

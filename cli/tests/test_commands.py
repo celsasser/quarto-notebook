@@ -229,8 +229,8 @@ class HistoryTest(SiteTestCase):
         self.git("remote", "add", "origin", self.root / "origin.git")
         self.git("fetch", "-q")
 
-    def history(self, apply=False):
-        options = SimpleNamespace(apply=apply, strip=[], backup=self.root / "backup")
+    def history(self, apply=False, latest=()):
+        options = SimpleNamespace(apply=apply, strip=[], latest=list(latest), backup=self.root / "backup")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             HistoryCommand().run(self.site, options)
@@ -252,23 +252,33 @@ class HistoryTest(SiteTestCase):
         with self.assertRaisesRegex(NotebooksError, "commit and push"):
             self.history()
 
+    def test_refuses_a_latest_path_that_does_not_exist(self):
+        with self.assertRaisesRegex(NotebooksError, "no such path: images/logo.afphoto"):
+            self.history(latest=["images/logo.afphoto"])
+
     @unittest.skipIf(
         subprocess.run(["git", "filter-repo", "--version"], capture_output=True).returncode, "needs git-filter-repo"
     )
-    def test_drops_old_builds_and_keeps_sources_and_freeze(self):
+    def test_drops_old_builds_and_keeps_sources_and_current_versions(self):
         self.write("docs/index.html", "built")
         self.write("_freeze/index.json", "old")
+        self.write("images/logo.afphoto", "large")
+        self.write("images/logo.webp", "exported")
         self.push()
         self.git("rm", "-r", "-q", "docs")
         self.write("_freeze/index.json", "current")
+        self.write("images/logo.afphoto", "small")
         self.push()
-        self.history(apply=True)
+        self.history(apply=True, latest=["images/logo.afphoto"])
         rewritten = self.root / "backup" / "sample-rewritten"
+        self.assertEqual((rewritten / "images/logo.afphoto").read_text(), "small")
+        self.assertEqual((rewritten / "images/logo.webp").read_text(), "exported")
         log = subprocess.run(
             ["git", "log", "--all", "--name-only", "--format="], cwd=rewritten, capture_output=True, text=True
         )
         self.assertNotIn("docs/", log.stdout)
         self.assertEqual(log.stdout.count("_freeze/index.json"), 1)
+        self.assertEqual(log.stdout.count("images/logo.afphoto"), 1)
         self.assertIn("index.qmd", log.stdout)
         self.assertEqual((rewritten / "_freeze/index.json").read_text(), "current")
         self.assertIn("docs/", self.site.git("log", "--name-only", "--format="))
