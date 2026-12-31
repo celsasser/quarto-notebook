@@ -86,7 +86,7 @@ Every external link opens in its own tab. That takes two mechanisms:
 
 The arrow after an external link comes from the stylesheet. `link-external-icon` stays off: it draws a second arrow on top of the first, and skips links between published notebooks.
 
-Sidebar links in `_quarto.yml` are covered by neither and keep `target: _blank` by hand. Hand-written `{target=_blank}` and `rel` attributes in `.qmd` files are redundant once a site has the extension.
+Sidebar links in `_quarto.yml` are covered by neither and keep `target: _blank` by hand. Hand-written `{target=_blank}` and `rel` attributes on web links are redundant once a site has the extension. On a link to one of the site's own files, such as a PDF or an app, `{target=_blank}` still does its job and stays.
 
 ### Build tools
 
@@ -103,14 +103,15 @@ Changes `qbld.mak` needs:
 
 - Release mode watches `styles/` and `_extensions/` instead of `styles.css`.
 - `help` uses `grep -h`, because `$(MAKEFILE_LIST)` now holds two files.
-- A new target runs `qlv`.
+- A new target, `links`, runs `qlv`.
+- A new target, `dates`, dates each page by its last commit. Pages show the file's modification time, which in a fresh clone is the time of the clone.
 
 ## Starter
 
 Files a new site gets once and then owns:
 
 - `_quarto.yml`: title, sidebar skeleton, `freeze: auto`, `format: notebook-html`
-- `_variables.yml`: `version: 0.1`
+- `_variables.yml`: `version: "0.1"`
 - `index.qmd`, with the version in its title
 - `styles/site.scss`: the per-site settings, ready to fill in
 - `qbld.mak`: the one-line include
@@ -126,6 +127,8 @@ Files a new site gets once and then owns:
 
 A command that edits a site prints a diff by default, and `--apply` writes the changes. It refuses a site with uncommitted changes, so commit after each step.
 
+The CLI edits files that people wrote by hand, so it prefers stopping to guessing. YAML is changed line by line, and each edit is checked: the new text has to parse to the old settings plus exactly that change. `theme` and `compare` use the extension the site has, or the published one, never unpublished work in this repository.
+
 | Subcommand | Does |
 |---|---|
 | `list` | Lists the sites in the registry |
@@ -134,11 +137,11 @@ A command that edits a site prints a diff by default, and `--apply` writes the c
 | `audit` | Reports per site: Quarto and extension versions, git size, dirty or unpushed state, engines, `target=` count, freeze setting, missing `.gitignore` entries, and classes used in `.qmd` files that the extension does not define |
 | `theme` | Converts a site: adds the extension, switches the format, removes keys and files the extension now owns, writes `styles/site.scss` from the current sidebar-title values, and replaces `qbld.mak` with the include |
 | `compare` | Renders an empty site with the old styles and one with the new, and reports property differences per selector, for the classes the site uses |
-| `links` | Strips `target` and `rel` attribute blocks after Markdown links, including the `target=_begin` typo. Lists blocks that hold other attributes for hand edits |
+| `links` | Strips `target` and `rel` attribute blocks after Markdown links to web pages, including the `target=_begin` typo. Lists blocks that hold other attributes for hand edits |
 | `freeze` | Sets `execute: freeze: auto` |
-| `publish` | Adds `publish.yml`, `freeze: auto`, the version footer, and a version if there is none |
-| `untrack` | Takes `docs/` out of git. Refuses while GitHub Pages still serves that folder |
-| `history` | Backs up a site and does the [history rewrite](#history-rewrite) in a separate clone. Never pushes; it prints the commands to run |
+| `publish` | Adds `publish.yml`, `freeze: auto`, the version footer, and a version if there is none. Puts an existing version in quotes |
+| `untrack` | Adds the shared entries that `.gitignore` lacks and takes `docs/` out of git. Refuses while GitHub Pages still serves that folder |
+| `history` | Backs up a site and does the [history rewrite](#history-rewrite) in a separate clone. Refuses a site with stashes, tags, or a branch with work that is not in `main`. Checks that every current file survived. Never pushes; it prints the commands to run |
 
 ## Publishing
 
@@ -148,11 +151,11 @@ A command that edits a site prints a diff by default, and `--apply` writes the c
 
 - **Routine:** edit, render locally (`make -f qbld.mak mods`), commit the page with its `_freeze/` changes, push.
 - **CI installs Quarto and nothing else.** A page whose code was not rendered locally makes the build fail, which leaves the live site as it was.
-- **`publish.yml` stays thin.** GitHub requires it in `.github/workflows/`, where extension updates cannot reach it. It installs a pinned Quarto version, runs `make -f qbld.mak site`, and deploys.
+- **`publish.yml` stays thin.** GitHub requires it in `.github/workflows/`, where extension updates cannot reach it. It checks out the full history, which `dates` needs, installs a pinned Quarto version, runs `make -f qbld.mak dates site`, and deploys.
 - A new push cancels a build still in progress.
 - After a fresh clone, run `make -f qbld.mak site` before `mods`. There is no `docs/` yet, so `mods` would execute every page.
 
-Expected cost is zero (checked 2026-12-30). The first real run, on jrn-tech, took under a minute from push to live: 9 seconds to build seven pages, the rest to install Quarto and deploy. A Linux runner costs $0.006 per minute against a monthly allowance of $12 on Free or $18 on Pro, which is about 300 ten-minute builds on Pro. Public repos are free. Uploaded sites count toward artifact storage (500 MB on Free, 1 GB on Pro), so keep them for one day.
+Expected cost is zero (checked 2026-12-30). The first real run, on jrn-tech, took under a minute from push to live: 9 seconds to build seven pages, the rest to install Quarto and deploy. sps-622 takes about three and a half minutes, two of them to build 62 pages. A Linux runner costs $0.006 per minute against a monthly allowance of $12 on Free or $18 on Pro, which is about 300 ten-minute builds on Pro. Public repos are free. Uploaded sites count toward artifact storage (500 MB on Free, 1 GB on Pro), so keep them for one day.
 
 ### Freeze
 
@@ -163,7 +166,7 @@ Expected cost is zero (checked 2026-12-30). The first real run, on jrn-tech, too
 
 ## Versioning
 
-- `_variables.yml` holds `version:`, and `index.qmd` shows it in the title. sps-622 is the model.
+- `_variables.yml` holds `version:`, and `index.qmd` shows it in the title. sps-622 is the model. Write it in quotes (`version: "0.10"`); without them YAML reads a number and shows `0.1`.
 - Sites that already have a version: sps-622, jrn-tech, language, llms, math, ucsd-appdsp. Sites that need one: sps-602, sps-606, sps-607, sps-624, ucsd-sigsys.
 - The sidebar footer shows the version and the build hash (short commit SHA) on every page, at the bottom of the window or below a longer menu. The workflow puts the hash in the `NOTEBOOK_BUILD` environment variable, which the footer reads with Quarto's `env` shortcode; a local build shows `dev`.
 
@@ -243,7 +246,7 @@ The example site is also the basis for the `Milestone Baseline` in `GUIDE.md`.
 ## Acceptance
 
 - **Styles:** sps-622 looks the same before and after conversion. Elsewhere, `compare` shows only approved differences. Check one page for each of: callouts, panels, `see-more`, highlights, `.shouting`.
-- **Links:** every external Markdown link in the rendered pages has `target="_blank"`, and no internal link does. On a published site, a link to another notebook opens in a new tab. No `.qmd` file contains `target=`.
+- **Links:** every external Markdown link in the rendered pages has `target="_blank"`, and no link to another page of the site does. On a published site, a link to another notebook opens in a new tab. `audit` finds no `target=` on web links.
 - **Tooltips:** a `data-tip` element shows its tooltip in every site.
 - **Self-contained:** a fresh clone of a site, on a machine without this repo, renders and runs `qbld.mak`.
 - **Freeze:** a second full render executes no code.

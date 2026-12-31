@@ -18,7 +18,10 @@ class Registry:
         path = Path(path).expanduser()
         if not path.is_file():
             raise NotebooksError(f"registry not found: {path}")
-        entries = tomllib.loads(path.read_text(encoding="utf-8")).get("sites", {})
+        try:
+            entries = tomllib.loads(path.read_text(encoding="utf-8")).get("sites", {})
+        except tomllib.TOMLDecodeError as error:
+            raise NotebooksError(f"{path}: {error}") from error
         return cls({name: cls._site_create(name, entry) for name, entry in entries.items()})
 
     @staticmethod

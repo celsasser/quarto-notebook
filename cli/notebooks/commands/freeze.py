@@ -7,12 +7,15 @@ class FreezeCommand(ChangeCommand):
 
     def collect(self, site, changes):
         config = site.config
-        execute = config.data().get("execute")
-        if execute is None:
-            config = config.block_insert_before("website", "execute", {"freeze": "auto"})
-        elif execute.get("freeze") != "auto":
-            if "freeze" in execute:
-                changes.note(f"replaces freeze: {str(execute['freeze']).lower()}")
-                del execute["freeze"]
-            config = config.block_replace("execute", {"freeze": "auto", **execute})
+        freeze = config.value("execute", "freeze")
+        if freeze == "auto":
+            return
+        if freeze is not None:
+            changes.note(f"replaces freeze: {str(freeze).lower()}")
+        if config.has("execute"):
+            config = config.put(("execute", "freeze"), "auto")
+        elif config.has("website"):
+            config = config.insert_before("website", "execute", {"freeze": "auto"})
+        else:
+            config = config.put(("execute",), {"freeze": "auto"})
         changes.write("_quarto.yml", config.text)

@@ -20,8 +20,9 @@ Report what stands between a site and the shared setup. See `SPEC.md` › CLI fo
 Class names come from the compiled extension, not from its source, because loops generate most of them.
 
 ### Test
-1. Run `bin/notebooks audit sps-622`: expect no undefined classes that the site used the extension for, no `target=` attributes and `freeze: auto`.
-2. Run `bin/notebooks audit jrn-tech`: expect 71 `target=` attributes and no freeze setting before its conversion.
+1. Run `bin/notebooks audit sps-622`: expect `freeze: auto`, no `docs` in git, no pages that skip the format, and "not checked" for undefined classes.
+2. Run `bin/notebooks audit math`: expect `enlighten` and `proof1` among the undefined classes.
+3. In a throwaway clone of jrn-tech, check out `54e3c39`, the last commit before its conversion, and audit it through a registry of its own (`--registry`): expect 28 `target=` attributes on web links and no freeze setting.
 
 ## [x] feat(cli): Add `theme`, `freeze` and `links`
 The three commands that edit a site. See `SPEC.md` › CLI.
@@ -31,16 +32,18 @@ The three commands that edit a site. See `SPEC.md` › CLI.
 - A page that sets `format: html` in its own front matter skips the extension without a warning. `theme` has to change it to `notebook-html`.
 - `links` leaves a block that holds any attribute besides `target` and `rel`, and lists it.
 - `links` also covers links in `_variables.yml`, but not sidebar entries in `_quarto.yml`.
+- `links` leaves links to the site's own files alone. The extension opens only web links in a new tab, so a PDF or an app needs its `target`.
 
 ### Test
 1. Run the test suite: expect all green.
-2. Run `bin/notebooks theme jrn-tech` before its conversion: expect a diff that touches `_quarto.yml`, `styles.css`, `styles/site.scss` and `qbld.mak`, and nothing else in `_quarto.yml` than the format block.
+2. Run `bin/notebooks links llms`: expect no change to a link that starts with `reference/`.
+3. Run `bin/notebooks theme` on the clone at `54e3c39`: expect a diff that touches `_quarto.yml`, `styles.css`, `styles/site.scss` and `qbld.mak`, and nothing else in `_quarto.yml` than the format block.
 
 ## [x] feat(cli): Add `compare`
 Show, selector by selector, what the extension changes in a site's look.
 
 ### Test
-1. Run `bin/notebooks compare jrn-tech` before its conversion: expect a list of selectors with the old and new value of each property that differs.
+1. Run `bin/notebooks compare` on the clone at `54e3c39`: expect a list of selectors with the old and new value of each property that differs.
 
 ## [x] feat(cli): Add `publish` and `untrack`
 `publish` adds the workflow and the version footer. `untrack` takes `docs/` out of git once the workflow is live.
@@ -67,6 +70,7 @@ Quarto cannot build a page that has code and no current frozen result without Py
 ### Test
 1. Push to `main` in a site that uses it: expect the published page to show the short hash of that commit in the sidebar footer.
 2. Render locally: expect `dev` in place of the hash.
+3. Open a published page that has not changed for a while: expect the date of its last commit, not of the last publish.
 
 ## [x] feat(styles): Name a callout's type beside a custom title
 jrn-tech and llms show the type of a callout, such as "Explanation", in small print on the right. Move that into the extension.
@@ -88,7 +92,7 @@ The two `.afphoto` logos stay in git, already shrunk. Pass each to `history` wit
 2. Open the published site: expect the shared look and a build hash in the footer.
 3. Clone the repository fresh and run `du -sh .git`: expect about 17 MB, down from 69 MB.
 
-## [ ] feat(sps-622): Publish through the workflow
+## [x] feat(sps-622): Publish through the workflow
 Switch sps-622 from its committed `docs/` to the workflow.
 
 ### Test

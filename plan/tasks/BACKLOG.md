@@ -16,6 +16,16 @@ Uses across all eleven sites, counted on 2026-12-30:
 1. Run `bin/notebooks audit all`: expect "undefined classes: none" for every site, apart from styles that were deliberately left in a site.
 2. Search every site's pages for a removed name: expect no results.
 
+## [ ] fix(links): Repair four Wikipedia links
+The `{target=_blank}` block sits inside the link's address, before the closing `)`, so the link opens a page that does not exist. Delete the block. `links` cannot do it, because it looks for a block after the link.
+
+- sps-606, `glossary.qmd`: `Moment_(mathematics)`
+- ucsd-appdsp, `glossary.qmd`: `Flip-flop_(electronics)` and `Normalized_frequency_(signal_processing)`
+- language, `rust-in.qmd`: `Function_(computer_programming)`
+
+### Test
+1. Click each link after its site is rendered: expect the Wikipedia article.
+
 # Backlog
 These may be picked up at any time. They should be moved to a milestone before they are actively worked on.
 
