@@ -1,10 +1,12 @@
 from functools import cached_property
 
 from notebooks.errors import NotebooksError
+from notebooks.extension import EXTENSION_PATH
 from notebooks.process import run
 from notebooks.yaml_document import YamlDocument
 
-EXTENSION_PATH = "_extensions/celsasser/notebook"
+
+FOLDERS_GENERATED = ("docs", "_extensions", "_freeze")
 
 
 class Site:
@@ -28,11 +30,17 @@ class Site:
 
     @property
     def config(self):
-        return YamlDocument(self.read("_quarto.yml"))
+        return YamlDocument(self.read("_quarto.yml"), "_quarto.yml")
 
     @property
     def page_names(self):
-        return sorted(path.name for path in self.path.glob("*.qmd"))
+        """Every .qmd file that git does not ignore, in subfolders too, apart from generated folders."""
+        listed = self.git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.qmd").split("\0")
+        return sorted(
+            name
+            for name in set(listed) - {""}
+            if name.split("/")[0] not in FOLDERS_GENERATED and self.file(name).is_file()
+        )
 
     @cached_property
     def pages(self):

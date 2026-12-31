@@ -57,15 +57,13 @@ class AuditCommand(Command):
         text = site.read("_variables.yml")
         for line in (text or "").splitlines():
             if line.startswith("version:"):
-                return line.partition(":")[2].strip()
+                return line.partition(":")[2].partition("#")[0].strip().strip("\"'")
         return None
 
     @staticmethod
     def _pages_with_html(site):
         for name, text in site.pages.items():
-            front_matter = Page(text).front_matter
-            value = front_matter.value("format") if front_matter else None
-            if value == "html" or (isinstance(value, dict) and "html" in value):
+            if Page(text, name).uses_plain_html:
                 yield name
 
     def _classes_undefined(self, site):
@@ -74,7 +72,7 @@ class AuditCommand(Command):
         if css is None:
             return "not checked, because the site has no styles.css"
         if self.provided is None:
-            self.provided = StyleCompiler().compile_extension("/*-- scss:rules --*/\n").class_names
+            self.provided = StyleCompiler().compile_extension().class_names
         candidates = Stylesheet(css).class_names - self.provided
         counts = Counter(name for text in site.pages.values() for name in markdown.class_names(text) & candidates)
         return ", ".join(f"{name} ({count} pages)" for name, count in counts.most_common()) or "none"

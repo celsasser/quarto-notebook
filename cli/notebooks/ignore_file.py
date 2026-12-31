@@ -1,4 +1,4 @@
-from notebooks.style_compiler import REPOSITORY_PATH
+from notebooks.extension import REPOSITORY_PATH
 
 IGNORE_SOURCE_PATH = REPOSITORY_PATH / "starter" / ".gitignore"
 

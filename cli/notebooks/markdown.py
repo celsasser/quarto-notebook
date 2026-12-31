@@ -1,8 +1,12 @@
 import re
 
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,}).*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)", re.DOTALL | re.MULTILINE)
+FENCE_PREFIX = r"^(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*"
+FENCE = re.compile(
+    rf"{FENCE_PREFIX}(?P<mark>`{{3,}}(?=[^`\n]*$)|~{{3,}})(?P<info>[^\n]*)(?:\n|\Z).*?(?:^[ \t>]*(?P=mark)[`~]*[ \t]*$|\Z)",
+    re.DOTALL | re.MULTILINE,
+)
 CODE_INLINE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
-ENGINE_CELL = re.compile(r"^ {0,3}`{3,}\{(\w+)", re.MULTILINE)
+ENGINE_CELL = re.compile(rf"{FENCE_PREFIX}`{{3,}}\{{(\w+)", re.MULTILINE)
 ATTRIBUTES = re.compile(r"\{([^{}\n]*)\}")
 ATTRIBUTE_CLASS = re.compile(r"(?:^|\s)\.([A-Za-z][\w-]*)")
 HTML_CLASS = re.compile(r"\bclass=[\"']([^\"']+)[\"']")
@@ -26,8 +30,8 @@ def link_destination(text, end):
 
 
 def prose(text):
-    """The text with code blocks and inline code blanked out."""
-    return CODE_INLINE.sub("", FENCE.sub("", text))
+    """The text without inline code or the contents of code blocks. The line that opens a block stays."""
+    return CODE_INLINE.sub("", FENCE.sub(lambda match: match.group("info"), text))
 
 
 def engines(text):

@@ -35,7 +35,7 @@ else
 DEPS :=
 endif
 
-.PHONY: mods site links clean scrub help
+.PHONY: mods site dates links clean scrub help
 .DEFAULT_GOAL := help
 
 mods: $(HTML)          ## Build only what changed (honors MODE, default debug)
@@ -45,6 +45,11 @@ docs/%.html: %.qmd $(DEPS)
 
 site:                 ## Full site build (refreshes nav + search index)
 	quarto render
+
+dates:                ## Date each page by its last commit (for a fresh clone)
+	@git ls-files '*.qmd' | while read -r page; do \
+	  touch -t "$$(git log -1 --date=format:%Y%m%d%H%M.%S --format=%cd -- "$$page")" "$$page"; \
+	done
 
 links:                ## Report broken local links in docs
 	python3 $(QLV) docs

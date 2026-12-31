@@ -1,5 +1,6 @@
 import contextlib
 import io
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -14,9 +15,10 @@ from notebooks.commands.links import LinksCommand
 from notebooks.commands.publish import PublishCommand, UntrackCommand
 from notebooks.commands.theme import SITE_STYLES, ThemeCommand
 from notebooks.errors import NotebooksError
+from notebooks.extension import EXTENSION_PATH, Extension
 from notebooks.ignore_file import IgnoreFile
 from notebooks.main import main
-from notebooks.site import EXTENSION_PATH, Site
+from notebooks.site import Site
 from notebooks.yaml_document import YamlDocument
 
 CONFIG = """project:
@@ -62,7 +64,7 @@ title: "Home"
 
 
 class CompilerStub:
-    def compile_extension(self, site_scss):
+    def compile_extension(self):
         return SimpleNamespace(class_names={"definition"})
 
 
@@ -94,7 +96,7 @@ class SiteTestCase(unittest.TestCase):
         self.git("commit", "-q", "-m", "test")
 
     def install_extension(self):
-        self.write(f"{EXTENSION_PATH}/_extension.yml", "title: Notebook\nversion: 0.2.0\n")
+        shutil.copytree(Extension.local().path, self.site.file(EXTENSION_PATH))
         self.commit()
 
     def changes(self, command):
@@ -105,7 +107,71 @@ class SiteTestCase(unittest.TestCase):
 
 class ThemeTest(SiteTestCase):
     def theme(self):
-        return self.changes(ThemeCommand(CompilerStub()))
+        return self.changes(ThemeCommand(Extension.local(), CompilerStub()))
+
+    def format_after(self, options, site_options=""):
+        """The page's format once it is converted in a site with the given options."""
+        self.write("_quarto.yml", f"website:\n  title: T\nformat:\n  html:\n    theme: cosmo\n{site_options}")
+        self.write("page.qmd", f"---\ntitle: P\nformat:\n  html:\n{options}---\nBody\n")
+        document = YamlDocument(self.theme().files["page.qmd"].split("---\n")[1])
+        return document.value("format")
+
+    def test_page_keeps_an_option_that_overrides_the_site(self):
+        converted = self.format_after("    toc-expand: 1\n", site_options="    toc-expand: 2\n")
+        self.assertEqual(converted, {"notebook-html": {"toc-expand": 1}})
+
+    def test_true_is_not_mistaken_for_one(self):
+        self.write("_quarto.yml", CONFIG + "    toc-expand: true\n")
+        config = YamlDocument(self.theme().files["_quarto.yml"])
+        self.assertIs(config.value("format", "notebook-html", "toc-expand"), True)
+
+    def test_other_formats_and_stylesheets_survive(self):
+        config = CONFIG.replace("css: styles.css", "css: [styles.css, more.css]") + "  pdf:\n    toc: true\n"
+        self.write("_quarto.yml", config)
+        changes = self.theme()
+        converted = YamlDocument(changes.files["_quarto.yml"]).value("format")
+        self.assertEqual(converted["pdf"], {"toc": True})
+        self.assertEqual(converted["notebook-html"]["css"], ["more.css"])
+        self.assertTrue(any("keeps css: more.css" in note for note in changes.notes))
+
+    def test_another_theme_is_refused(self):
+        self.write("_quarto.yml", CONFIG.replace("theme: cosmo", "theme: [cosmo, mine.scss]"))
+        with self.assertRaisesRegex(NotebooksError, "only the cosmo theme can be converted"):
+            self.theme()
+
+    def test_a_config_without_html_is_refused(self):
+        self.write("_quarto.yml", "website:\n  title: T\n")
+        with self.assertRaisesRegex(NotebooksError, "no html format to convert"):
+            self.theme()
+
+    def test_a_config_with_only_a_word_for_format_is_converted(self):
+        self.write("_quarto.yml", "website:\n  title: T\nformat: html\n")
+        config = YamlDocument(self.theme().files["_quarto.yml"])
+        self.assertEqual(config.value("format"), {"notebook-html": {"theme": [SITE_STYLES]}})
+
+    def test_comments_survive(self):
+        commented = CONFIG.replace("    toc: true\n", "    # Contents\n    toc: true\n#    toc-title: X\n")
+        self.write("_quarto.yml", commented + "\n# Execution\nexecute:\n  echo: true\n")
+        text = self.theme().files["_quarto.yml"]
+        for comment in ("    # Contents\n", "#    toc-title: X\n", "\n# Execution\nexecute:\n"):
+            self.assertEqual(text.count(comment), 1, comment)
+
+    def test_a_class_on_a_code_block_counts_as_used(self):
+        self.write("page.qmd", "```{.unused}\ntext\n```\n")
+        self.assertIn(".unused {", self.theme().files[SITE_STYLES])
+
+    def test_a_page_in_a_subfolder_is_converted(self):
+        self.write("chapters/one.qmd", "---\nformat: html\n---\n::: {.unused}\n:::\n")
+        changes = self.theme()
+        self.assertIn("chapters/one.qmd", changes.files)
+        self.assertIn(".unused {", changes.files[SITE_STYLES])
+
+    def test_at_rules_are_carried_over_whole(self):
+        font = '@font-face { font-family: "Mine"; src: url(mine.woff); }'
+        self.write("styles.css", STYLES + font + "\n@media print { .local { color: blue; } }\n")
+        styles = self.theme().files[SITE_STYLES]
+        self.assertIn(font, styles)
+        self.assertIn("@media print {\n  .local {\n    color: blue;\n  }\n}", styles)
 
     def test_format_keeps_only_what_differs_from_the_extension(self):
         config = YamlDocument(self.theme().files["_quarto.yml"])
@@ -133,8 +199,8 @@ class ThemeTest(SiteTestCase):
             "page.qmd",
             "---\ntitle: P\nformat:\n    html:\n        number-sections: true\n        toc: true\n---\nBody\n",
         )
-        text = self.theme().files["page.qmd"]
-        self.assertEqual(text, "---\ntitle: P\nformat:\n  notebook-html:\n    number-sections: true\n---\nBody\n")
+        expected = "---\ntitle: P\nformat:\n    notebook-html:\n        number-sections: true\n---\nBody\n"
+        self.assertEqual(self.theme().files["page.qmd"], expected)
 
     def test_page_format_that_only_repeats_shared_options_is_removed(self):
         self.write("page.qmd", "---\ntitle: P\nformat:\n  html:\n    mermaid:\n      theme: forest\n---\nBody\n")
@@ -163,6 +229,17 @@ class FreezeTest(SiteTestCase):
         execute = YamlDocument(changes.files["_quarto.yml"]).value("execute")
         self.assertEqual(execute, {"freeze": "auto", "echo": True})
         self.assertEqual(changes.notes, ["replaces freeze: false"])
+
+    def test_keeps_the_comments_beside_other_settings(self):
+        execute = "execute:\n  echo: true  # show the code\n  freeze: false # always\n\n"
+        self.write("_quarto.yml", CONFIG.replace("website:\n", f"{execute}website:\n", 1))
+        text = self.changes(FreezeCommand()).files["_quarto.yml"]
+        self.assertIn("execute:\n  echo: true  # show the code\n  freeze: auto\n\nwebsite:\n", text)
+
+    def test_works_without_a_website_block(self):
+        self.write("_quarto.yml", "project:\n  type: default\n")
+        text = self.changes(FreezeCommand()).files["_quarto.yml"]
+        self.assertEqual(text, "project:\n  type: default\nexecute:\n  freeze: auto\n")
 
 
 class LinksTest(SiteTestCase):
@@ -194,7 +271,18 @@ class LinksTest(SiteTestCase):
 
     def test_leaves_code_alone(self):
         link = "[a](https://b.org){target=_blank}"
-        self.assertNotIn("page.qmd", self.strip(f"`{link}`\n\n```markdown\n{link}\n```\n").files)
+        for text in (
+            f"`{link}`\n\n```markdown\n{link}\n```\n",
+            f"1.  Item\n\n    ```markdown\n    {link}\n    ```\n",
+            f"- ```markdown\n  {link}\n  ```\n",
+            f"> ```markdown\n> {link}\n> ```\n",
+        ):
+            with self.subTest(text):
+                self.assertNotIn("page.qmd", self.strip(text).files)
+
+    def test_strips_links_after_a_code_block(self):
+        text = "- ```\n  code\n  ```\n\n[a](https://b.org){target=_blank}\n"
+        self.assertTrue(self.strip(text).files["page.qmd"].endswith("[a](https://b.org)\n"))
 
     def test_reports_mixed_attributes(self):
         changes = self.strip("one\n[a](https://b.org){.button target=_blank}\n")
@@ -213,8 +301,20 @@ class PublishTest(SiteTestCase):
         config = YamlDocument(files["_quarto.yml"])
         self.assertIn("NOTEBOOK_BUILD", config.value("website", "sidebar", "footer"))
         self.assertEqual(config.value("execute", "freeze"), "auto")
-        self.assertEqual(files["_variables.yml"], "version: 0.1\n")
+        self.assertEqual(files["_variables.yml"], 'version: "0.1"\n')
         self.assertIn(".github/workflows/publish.yml", files)
+
+    def test_quotes_a_version_that_would_lose_its_zero(self):
+        self.install_extension()
+        self.write("_variables.yml", "version: 0.10  # next: 0.11\nname: x\n")
+        text = self.changes(PublishCommand()).files["_variables.yml"]
+        self.assertEqual(text, 'version: "0.10"  # next: 0.11\nname: x\n')
+
+    def test_refuses_an_extension_without_the_dates_target(self):
+        self.install_extension()
+        self.write(f"{EXTENSION_PATH}/tools/qbld.mak", "site:\n\tquarto render\n")
+        with self.assertRaisesRegex(NotebooksError, "too old for the workflow"):
+            self.changes(PublishCommand())
 
     def test_running_it_twice_changes_nothing_more(self):
         self.install_extension()
@@ -228,6 +328,13 @@ class ApplyTest(SiteTestCase):
         self.write("notes.txt", "work in progress")
         with self.assertRaisesRegex(NotebooksError, "sample: commit or stash"):
             changes.apply()
+
+    def test_a_failed_program_leaves_the_files_alone(self):
+        changes = self.changes(FreezeCommand())
+        changes.run("git", "no-such-command")
+        with self.assertRaises(NotebooksError):
+            changes.apply()
+        self.assertTrue(self.site.is_clean)
 
     def test_dry_run_writes_nothing(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -265,6 +372,45 @@ class HistoryTest(SiteTestCase):
         with self.assertRaisesRegex(NotebooksError, "commit and push"):
             self.history()
 
+    def push_branch(self, name, path, text):
+        self.git("switch", "-q", "-c", name)
+        self.write(path, text)
+        self.commit()
+        self.git("push", "-q", "origin", name)
+        self.git("switch", "-q", "main")
+
+    def test_refuses_work_that_is_only_on_another_branch(self):
+        self.push_branch("working", "new.qmd", "not merged")
+        with self.assertRaisesRegex(NotebooksError, "branch working has work that is not in main: new.qmd"):
+            self.history()
+
+    def test_accepts_a_branch_that_was_squashed_into_main(self):
+        self.push_branch("working", "new.qmd", "merged")
+        self.write("new.qmd", "merged")
+        self.push()
+        self.write("new.qmd", "edited later")
+        self.push()
+        self.assertIn("back up to", self.history())
+
+    def test_refuses_stashes(self):
+        self.write("index.qmd", "half an idea")
+        self.git("stash")
+        with self.assertRaisesRegex(NotebooksError, "has stashes"):
+            self.history()
+
+    def test_refuses_tags(self):
+        self.git("tag", "v1")
+        self.git("push", "-q", "origin", "v1")
+        with self.assertRaisesRegex(NotebooksError, "has tags"):
+            self.history()
+
+    def test_names_local_files_that_git_ignores(self):
+        self.write(".gitignore", "offline/\ndocs/\n")
+        self.push()
+        self.write("offline/book.pdf", "mine")
+        self.write("docs/index.html", "built")
+        self.assertIn("if you need them: offline/\n", self.history())
+
     def test_refuses_a_latest_path_that_does_not_exist(self):
         with self.assertRaisesRegex(NotebooksError, "no such path: images/logo.afphoto"):
             self.history(latest=["images/logo.afphoto"])
@@ -282,10 +428,21 @@ class HistoryTest(SiteTestCase):
         self.write("_freeze/index.json", "current")
         self.write("images/logo.afphoto", "small")
         self.push()
-        self.history(apply=True, latest=["images/logo.afphoto"])
+        self.write(".gitignore", "*.zip\n")
+        self.write("data/set.zip", "ignored but tracked")
+        self.git("add", "--force", "data/set.zip")
+        self.push()
+        self.git("push", "-q", "origin", "main:old-idea")
+        output = self.history(apply=True, latest=["images/logo.afphoto", "data"])
+        self.assertIn("every current file is the same", output)
+        head = self.site.git("rev-parse", "origin/main").strip()
+        self.assertIn(f"git push --force-with-lease=main:{head} origin main", output)
+        self.assertIn("git push --force-with-lease=working: origin working", output)
+        self.assertIn("git push origin --delete old-idea", output)
         rewritten = self.root / "backup" / "sample-rewritten"
         self.assertEqual((rewritten / "images/logo.afphoto").read_text(), "small")
         self.assertEqual((rewritten / "images/logo.webp").read_text(), "exported")
+        self.assertEqual((rewritten / "data/set.zip").read_text(), "ignored but tracked")
         log = subprocess.run(
             ["git", "log", "--all", "--name-only", "--format="], cwd=rewritten, capture_output=True, text=True
         )
@@ -316,6 +473,21 @@ class MainTest(SiteTestCase):
         status, _, errors = self.main("freeze", "nowhere")
         self.assertEqual(status, 2)
         self.assertIn("unknown site: nowhere", errors)
+
+    def test_invalid_yaml_in_one_site_does_not_stop_the_others(self):
+        broken = self.root / "broken"
+        broken.mkdir()
+        (broken / "_quarto.yml").write_text("website: [unclosed\n")
+        entry = f'[sites.broken]\npath = "{broken}"\nremote = "owner/broken"\n'
+        self.registry.write_text(entry + self.registry.read_text())
+        status, output, errors = self.main("freeze", "all")
+        self.assertEqual(status, 1)
+        self.assertIn("_quarto.yml: invalid YAML", errors)
+        self.assertIn("+execute:", output)
+
+    def test_an_invalid_registry_is_an_error(self):
+        self.registry.write_text("[sites.")
+        self.assertEqual(self.main("list")[0], 2)
 
     def test_failure_in_a_site_sets_the_exit_code(self):
         status, _, errors = self.main("publish", "sample")

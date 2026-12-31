@@ -103,14 +103,15 @@ Changes `qbld.mak` needs:
 
 - Release mode watches `styles/` and `_extensions/` instead of `styles.css`.
 - `help` uses `grep -h`, because `$(MAKEFILE_LIST)` now holds two files.
-- A new target runs `qlv`.
+- A new target, `links`, runs `qlv`.
+- A new target, `dates`, dates each page by its last commit. Pages show the file's modification time, which in a fresh clone is the time of the clone.
 
 ## Starter
 
 Files a new site gets once and then owns:
 
 - `_quarto.yml`: title, sidebar skeleton, `freeze: auto`, `format: notebook-html`
-- `_variables.yml`: `version: 0.1`
+- `_variables.yml`: `version: "0.1"`
 - `index.qmd`, with the version in its title
 - `styles/site.scss`: the per-site settings, ready to fill in
 - `qbld.mak`: the one-line include
@@ -126,6 +127,8 @@ Files a new site gets once and then owns:
 
 A command that edits a site prints a diff by default, and `--apply` writes the changes. It refuses a site with uncommitted changes, so commit after each step.
 
+The CLI edits files that people wrote by hand, so it prefers stopping to guessing. YAML is changed line by line, and each edit is checked: the new text has to parse to the old settings plus exactly that change. `theme` and `compare` use the extension the site has, or the published one, never unpublished work in this repository.
+
 | Subcommand | Does |
 |---|---|
 | `list` | Lists the sites in the registry |
@@ -136,9 +139,9 @@ A command that edits a site prints a diff by default, and `--apply` writes the c
 | `compare` | Renders an empty site with the old styles and one with the new, and reports property differences per selector, for the classes the site uses |
 | `links` | Strips `target` and `rel` attribute blocks after Markdown links to web pages, including the `target=_begin` typo. Lists blocks that hold other attributes for hand edits |
 | `freeze` | Sets `execute: freeze: auto` |
-| `publish` | Adds `publish.yml`, `freeze: auto`, the version footer, and a version if there is none |
+| `publish` | Adds `publish.yml`, `freeze: auto`, the version footer, and a version if there is none. Puts an existing version in quotes |
 | `untrack` | Adds the shared entries that `.gitignore` lacks and takes `docs/` out of git. Refuses while GitHub Pages still serves that folder |
-| `history` | Backs up a site and does the [history rewrite](#history-rewrite) in a separate clone. Never pushes; it prints the commands to run |
+| `history` | Backs up a site and does the [history rewrite](#history-rewrite) in a separate clone. Refuses a site with stashes, tags, or a branch with work that is not in `main`. Checks that every current file survived. Never pushes; it prints the commands to run |
 
 ## Publishing
 
@@ -148,7 +151,7 @@ A command that edits a site prints a diff by default, and `--apply` writes the c
 
 - **Routine:** edit, render locally (`make -f qbld.mak mods`), commit the page with its `_freeze/` changes, push.
 - **CI installs Quarto and nothing else.** A page whose code was not rendered locally makes the build fail, which leaves the live site as it was.
-- **`publish.yml` stays thin.** GitHub requires it in `.github/workflows/`, where extension updates cannot reach it. It installs a pinned Quarto version, runs `make -f qbld.mak site`, and deploys.
+- **`publish.yml` stays thin.** GitHub requires it in `.github/workflows/`, where extension updates cannot reach it. It checks out the full history, which `dates` needs, installs a pinned Quarto version, runs `make -f qbld.mak dates site`, and deploys.
 - A new push cancels a build still in progress.
 - After a fresh clone, run `make -f qbld.mak site` before `mods`. There is no `docs/` yet, so `mods` would execute every page.
 
@@ -163,7 +166,7 @@ Expected cost is zero (checked 2026-12-30). The first real run, on jrn-tech, too
 
 ## Versioning
 
-- `_variables.yml` holds `version:`, and `index.qmd` shows it in the title. sps-622 is the model.
+- `_variables.yml` holds `version:`, and `index.qmd` shows it in the title. sps-622 is the model. Write it in quotes (`version: "0.10"`); without them YAML reads a number and shows `0.1`.
 - Sites that already have a version: sps-622, jrn-tech, language, llms, math, ucsd-appdsp. Sites that need one: sps-602, sps-606, sps-607, sps-624, ucsd-sigsys.
 - The sidebar footer shows the version and the build hash (short commit SHA) on every page, at the bottom of the window or below a longer menu. The workflow puts the hash in the `NOTEBOOK_BUILD` environment variable, which the footer reads with Quarto's `env` shortcode; a local build shows `dev`.
 

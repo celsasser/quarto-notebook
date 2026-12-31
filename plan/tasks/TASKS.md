@@ -70,6 +70,7 @@ Quarto cannot build a page that has code and no current frozen result without Py
 ### Test
 1. Push to `main` in a site that uses it: expect the published page to show the short hash of that commit in the sidebar footer.
 2. Render locally: expect `dev` in place of the hash.
+3. Open a published page that has not changed for a while: expect the date of its last commit, not of the last publish.
 
 ## [x] feat(styles): Name a callout's type beside a custom title
 jrn-tech and llms show the type of a callout, such as "Explanation", in small print on the right. Move that into the extension.

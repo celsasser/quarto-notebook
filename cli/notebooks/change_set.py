@@ -5,7 +5,10 @@ from notebooks.process import run
 
 
 class ChangeSet:
-    """Edits to one site, collected first so they can be shown before they are made."""
+    """Edits to one site, collected first so they can be shown before they are made.
+
+    Programs run before any file changes, so a failed download leaves the site's own files alone.
+    """
 
     def __init__(self, site):
         self.site = site
@@ -32,8 +35,8 @@ class ChangeSet:
         return not self.files and not self.programs
 
     def describe(self):
-        parts = [self._describe_file(path, text) for path, text in sorted(self.files.items())]
-        parts += [f"run: {' '.join(program)}\n" for program in self.programs]
+        parts = [f"run: {' '.join(program)}\n" for program in self.programs]
+        parts += [self._describe_file(path, text) for path, text in sorted(self.files.items())]
         parts += [f"note: {note}\n" for note in self.notes]
         return "".join(parts)
 
@@ -53,6 +56,8 @@ class ChangeSet:
     def apply(self):
         if not self.site.is_clean:
             raise NotebooksError(f"{self.site.name}: commit or stash its changes first")
+        for program in self.programs:
+            run(program, self.site.path)
         for relative_path, text in self.files.items():
             path = self.site.file(relative_path)
             if text is None:
@@ -60,5 +65,3 @@ class ChangeSet:
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
-        for program in self.programs:
-            run(program, self.site.path)

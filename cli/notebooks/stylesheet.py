@@ -1,4 +1,5 @@
 import re
+import textwrap
 
 COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 CLASS_NAME = re.compile(r"\.(-?[A-Za-z_][\w-]*)")
@@ -8,11 +9,17 @@ NESTED_AT_RULES = ("@media", "@supports", "@layer", "@container")
 
 
 class Stylesheet:
-    """Plain CSS reduced to {selector: {property: value}}, with later rules winning."""
+    """Plain CSS reduced to {selector: {property: value}}, with later rules winning.
+
+    A rule inside @media and the like is keyed by the at-rule and its selector together. Rules that have
+    no selector, such as @font-face and @import, are kept as text in `statements`.
+    """
 
     def __init__(self, css):
         self.rules = {}
-        self._parse(COMMENT.sub("", css), "")
+        self.statements = []
+        self._places = {}
+        self._parse(COMMENT.sub("", css), ())
 
     def _parse(self, css, context):
         position = 0
@@ -21,21 +28,31 @@ class Stylesheet:
             if opening < 0:
                 return
             if css[opening] == ";":
+                self._add_statement(css[position : opening + 1])
                 position = opening + 1
                 continue
             prelude = " ".join(css[position:opening].split())
             closing = self._block_end(css, opening)
             body = css[opening + 1 : closing]
             if prelude.startswith(NESTED_AT_RULES):
-                self._parse(body, f"{context}{prelude} ")
-            elif not prelude.startswith("@"):
+                self._parse(body, (*context, prelude))
+            elif prelude.startswith("@"):
+                self._add_statement(css[position : closing + 1])
+            else:
                 self._add(prelude, body, context)
             position = closing + 1
 
+    def _add_statement(self, text):
+        text = text.strip()
+        if text.startswith("@") and not text.startswith("@charset"):
+            self.statements.append(text)
+
     def _add(self, prelude, body, context):
         declarations = self._declarations(body)
-        for selector in self._split(prelude, ","):
-            rule = self.rules.setdefault(context + self._selector_normalize(selector), {})
+        for selector in map(self._selector_normalize, self._split(prelude, ",")):
+            key = " ".join((*context, selector))
+            self._places[key] = (context, selector)
+            rule = self.rules.setdefault(key, {})
             for name, value in declarations.items():
                 rule.pop(name, None)
                 rule[name] = value
@@ -111,13 +128,17 @@ class Stylesheet:
         base = self.rules.get(NEGATION.sub("", selector), {}) if NEGATION.search(selector) else {}
         return {name: value for name, value in rule.items() if base.get(name) != value}
 
+    def render(self, rules):
+        """CSS text for some of this stylesheet's rules, back inside their at-rules."""
+        return "\n".join(self._render_rule(*self._places[key], declarations) for key, declarations in rules.items())
+
     @staticmethod
-    def render(rules):
-        blocks = []
-        for selector, declarations in rules.items():
-            body = "".join(f"  {name}: {value};\n" for name, value in declarations.items())
-            blocks.append(f"{selector} {{\n{body}}}\n")
-        return "\n".join(blocks)
+    def _render_rule(context, selector, declarations):
+        body = "".join(f"  {name}: {value};\n" for name, value in declarations.items())
+        block = f"{selector} {{\n{body}}}\n"
+        for prelude in reversed(context):
+            block = f"{prelude} {{\n{textwrap.indent(block, '  ')}}}\n"
+        return block
 
 
 def selector_classes(selector):
