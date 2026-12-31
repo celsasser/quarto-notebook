@@ -13,7 +13,7 @@ This is our ticket system. Protocol is as follows:
 
 1. Archive the previous milestone: cut each ticket's `Details`, then rename `TASKS.md` to `TASKS-v<major>.<minor>.md`.
 2. Create a new `TASKS.md` with the H1 `# Milestone v<major>.<minor>`, named after the version you are targeting. For example, `# Milestone v0.2`. If `BACKLOG.md` already has a section for that milestone, cut it from there.
-3. Update `version` in `_extensions/notebook/_extension.yml` to `<major>.<minor>.0` (for example `0.2.0` for the v0.2 milestone).
+3. Update `version` in `_extensions/notebook/_extension.yml` to `<major>.<minor>.0` (for example `0.2.0` for the v0.2 milestone). Raise the last number (`0.2.1`) for each later merge that changes the extension, because `notebooks update` skips a site that already has the published version.
 4. Create your task list and get busy. When all tasks are completed continue to 5.
 5. Run `/milestone-test` (a personal skill in `~/.claude/skills/`, not in this repository), then `/code-review`, handing the review the test report.
 6. Put up a PR from `working` to `main`, squash merge it, pull it down and create a new `working` branch from `main`.
@@ -89,6 +89,6 @@ Part 1 of `/milestone-test`. Runs at the end of every milestone, before the mile
 4. `grep -c 'img-fluid{' docs/site_libs/bootstrap/bootstrap-*.min.css`: expect 1 or more. Zero means that a style layer has the same name as a Bootstrap partial and replaced it.
 5. Open every page in the sidebar: expect each box, highlight and diagram to match the class name written in it.
 6. On the links page, hover over "convolution": expect a dark tooltip.
-7. Look below the sidebar's last entry: expect the version followed by `(dev)`, and no scrollbar in the sidebar.
+7. Look at the bottom of the sidebar: expect the version followed by `(dev)`, and no scrollbar in the sidebar unless the menu is taller than the window.
 8. `cd cli && python3 -m unittest`: expect all green. The history test is skipped unless `git-filter-repo` is installed. Report the test count; a drop is as much a finding as a failure.
 9. `bin/notebooks audit all`: expect a report for every site and no errors.
