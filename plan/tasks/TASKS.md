@@ -88,7 +88,7 @@ The two `.afphoto` logos stay in git, already shrunk. Pass each to `history` wit
 2. Open the published site: expect the shared look and a build hash in the footer.
 3. Clone the repository fresh and run `du -sh .git`: expect about 17 MB, down from 69 MB.
 
-## [ ] feat(sps-622): Publish through the workflow
+## [x] feat(sps-622): Publish through the workflow
 Switch sps-622 from its committed `docs/` to the workflow.
 
 ### Test
