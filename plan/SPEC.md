@@ -86,7 +86,7 @@ Every external link opens in its own tab. That takes two mechanisms:
 
 The arrow after an external link comes from the stylesheet. `link-external-icon` stays off: it draws a second arrow on top of the first, and skips links between published notebooks.
 
-Sidebar links in `_quarto.yml` are covered by neither and keep `target: _blank` by hand. Hand-written `{target=_blank}` and `rel` attributes in `.qmd` files are redundant once a site has the extension.
+Sidebar links in `_quarto.yml` are covered by neither and keep `target: _blank` by hand. Hand-written `{target=_blank}` and `rel` attributes on web links are redundant once a site has the extension. On a link to one of the site's own files, such as a PDF or an app, `{target=_blank}` still does its job and stays.
 
 ### Build tools
 
@@ -134,10 +134,10 @@ A command that edits a site prints a diff by default, and `--apply` writes the c
 | `audit` | Reports per site: Quarto and extension versions, git size, dirty or unpushed state, engines, `target=` count, freeze setting, missing `.gitignore` entries, and classes used in `.qmd` files that the extension does not define |
 | `theme` | Converts a site: adds the extension, switches the format, removes keys and files the extension now owns, writes `styles/site.scss` from the current sidebar-title values, and replaces `qbld.mak` with the include |
 | `compare` | Renders an empty site with the old styles and one with the new, and reports property differences per selector, for the classes the site uses |
-| `links` | Strips `target` and `rel` attribute blocks after Markdown links, including the `target=_begin` typo. Lists blocks that hold other attributes for hand edits |
+| `links` | Strips `target` and `rel` attribute blocks after Markdown links to web pages, including the `target=_begin` typo. Lists blocks that hold other attributes for hand edits |
 | `freeze` | Sets `execute: freeze: auto` |
 | `publish` | Adds `publish.yml`, `freeze: auto`, the version footer, and a version if there is none |
-| `untrack` | Takes `docs/` out of git. Refuses while GitHub Pages still serves that folder |
+| `untrack` | Adds the shared entries that `.gitignore` lacks and takes `docs/` out of git. Refuses while GitHub Pages still serves that folder |
 | `history` | Backs up a site and does the [history rewrite](#history-rewrite) in a separate clone. Never pushes; it prints the commands to run |
 
 ## Publishing
@@ -243,7 +243,7 @@ The example site is also the basis for the `Milestone Baseline` in `GUIDE.md`.
 ## Acceptance
 
 - **Styles:** sps-622 looks the same before and after conversion. Elsewhere, `compare` shows only approved differences. Check one page for each of: callouts, panels, `see-more`, highlights, `.shouting`.
-- **Links:** every external Markdown link in the rendered pages has `target="_blank"`, and no internal link does. On a published site, a link to another notebook opens in a new tab. No `.qmd` file contains `target=`.
+- **Links:** every external Markdown link in the rendered pages has `target="_blank"`, and no link to another page of the site does. On a published site, a link to another notebook opens in a new tab. `audit` finds no `target=` on web links.
 - **Tooltips:** a `data-tip` element shows its tooltip in every site.
 - **Self-contained:** a fresh clone of a site, on a machine without this repo, renders and runs `qbld.mak`.
 - **Freeze:** a second full render executes no code.

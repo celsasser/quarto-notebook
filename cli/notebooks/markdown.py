@@ -7,8 +7,22 @@ ATTRIBUTES = re.compile(r"\{([^{}\n]*)\}")
 ATTRIBUTE_CLASS = re.compile(r"(?:^|\s)\.([A-Za-z][\w-]*)")
 HTML_CLASS = re.compile(r"\bclass=[\"']([^\"']+)[\"']")
 DIV_BARE = re.compile(r"^ *:{3,} *([A-Za-z][\w-]*) *:*$", re.MULTILINE)
+EXTERNAL = re.compile(r"https?:")
 LINK_ATTRIBUTES = re.compile(r"(?<=\))\{([^{}\n]*\b(?:target|rel)\s*=[^{}\n]*)\}")
 LINK_ONLY = re.compile(r"(?:[\s,]*\b(?:target|rel)\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s,\"']+))+[\s,]*")
+
+
+def link_destination(text, end):
+    """The destination of the Markdown link whose closing parenthesis ends at `end`, or None."""
+    depth = 0
+    for index in range(end - 1, -1, -1):
+        if text[index] == ")":
+            depth += 1
+        elif text[index] == "(":
+            depth -= 1
+            if depth == 0:
+                return text[index + 1 : end - 1].strip(" <>") if text[index - 1 : index] == "]" else None
+    return None
 
 
 def prose(text):
@@ -28,7 +42,10 @@ def class_names(text):
 
 
 class LinkAttributes:
-    """Finds hand-written target and rel attributes on Markdown links, outside code."""
+    """Finds hand-written target and rel attributes on links to web pages, outside code.
+
+    Links to a site's own files are left out, because the extension does not open those in a new tab.
+    """
 
     def __init__(self, text):
         self.text = text
@@ -37,9 +54,13 @@ class LinkAttributes:
     def _is_protected(self, match):
         return any(start <= match.start() < end for start, end in self._protected)
 
+    def _is_external(self, match):
+        return EXTERNAL.match(link_destination(self.text, match.start()) or "") is not None
+
     @property
     def matches(self):
-        return [match for match in LINK_ATTRIBUTES.finditer(self.text) if not self._is_protected(match)]
+        candidates = LINK_ATTRIBUTES.finditer(self.text)
+        return [match for match in candidates if not self._is_protected(match) and self._is_external(match)]
 
     @staticmethod
     def _is_removable(match):

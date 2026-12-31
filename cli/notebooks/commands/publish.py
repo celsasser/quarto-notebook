@@ -3,6 +3,7 @@ import re
 from notebooks.commands.base import ChangeCommand
 from notebooks.commands.freeze import FreezeCommand
 from notebooks.errors import NotebooksError
+from notebooks.ignore_file import IgnoreFile
 from notebooks.style_compiler import REPOSITORY_PATH
 
 WORKFLOW_PATH = ".github/workflows/publish.yml"
@@ -44,15 +45,13 @@ class PublishCommand(ChangeCommand):
 
 class UntrackCommand(ChangeCommand):
     name = "untrack"
-    help = "take docs/ out of git once the workflow publishes the site"
+    help = "complete .gitignore and take docs/ out of git, once the workflow publishes the site"
 
     def collect(self, site, changes):
         if site.pages_build_type != "workflow":
             raise NotebooksError(
                 f"{site.name}: GitHub Pages still serves the docs/ folder; switch it to GitHub Actions"
             )
-        ignored = site.read(".gitignore") or ""
-        if "/docs/" not in ignored.split():
-            changes.write(".gitignore", f"{ignored.rstrip()}\n\n/docs/\n")
+        changes.write(".gitignore", IgnoreFile(site.read(".gitignore")).with_missing())
         if site.tracks_docs:
             changes.run("git", "rm", "-r", "-q", "--cached", "docs")

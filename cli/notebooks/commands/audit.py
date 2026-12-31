@@ -2,18 +2,13 @@ from collections import Counter
 
 from notebooks import markdown
 from notebooks.commands.base import Command
+from notebooks.ignore_file import IgnoreFile
 from notebooks.process import run
-from notebooks.style_compiler import REPOSITORY_PATH, StyleCompiler
+from notebooks.style_compiler import StyleCompiler
 from notebooks.stylesheet import Stylesheet
 from notebooks.yaml_document import Page
 
-IGNORE_SOURCE_PATH = REPOSITORY_PATH / "starter" / ".gitignore"
 RETIRED_SITE = "sps-605-notes"
-
-
-def ignore_entries(text):
-    lines = (line.strip() for line in (text or "").splitlines())
-    return {line for line in lines if line and not line.startswith("#")}
 
 
 class AuditCommand(Command):
@@ -38,10 +33,10 @@ class AuditCommand(Command):
             if config.value("format", "html")
             else "shared",
             "version": self._version(site),
-            "target= attributes": sum(len(markdown.LinkAttributes(text).matches) for text in texts),
+            "target= on web links": sum(len(markdown.LinkAttributes(text).matches) for text in texts),
             "retired sps-605 links": sum(text.count(RETIRED_SITE) for text in [*texts, config.text]),
             "pages skipping the format": ", ".join(self._pages_with_html(site)) or "none",
-            "missing from .gitignore": ", ".join(self._ignore_missing(site)) or "none",
+            "missing from .gitignore": ", ".join(IgnoreFile(site.read(".gitignore")).missing) or "none",
             "undefined classes": self._classes_undefined(site),
         }
         for name, value in report.items():
@@ -73,15 +68,11 @@ class AuditCommand(Command):
             if value == "html" or (isinstance(value, dict) and "html" in value):
                 yield name
 
-    @staticmethod
-    def _ignore_missing(site):
-        return sorted(ignore_entries(IGNORE_SOURCE_PATH.read_text()) - ignore_entries(site.read(".gitignore")))
-
     def _classes_undefined(self, site):
         """Classes the pages use, the site styles itself, and the extension does not define."""
         css = site.read("styles.css")
         if css is None:
-            return "none"
+            return "not checked, because the site has no styles.css"
         if self.provided is None:
             self.provided = StyleCompiler().compile_extension("/*-- scss:rules --*/\n").class_names
         candidates = Stylesheet(css).class_names - self.provided

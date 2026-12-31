@@ -11,9 +11,10 @@ from notebooks.commands.audit import AuditCommand
 from notebooks.commands.freeze import FreezeCommand
 from notebooks.commands.history import HistoryCommand
 from notebooks.commands.links import LinksCommand
-from notebooks.commands.publish import PublishCommand
+from notebooks.commands.publish import PublishCommand, UntrackCommand
 from notebooks.commands.theme import SITE_STYLES, ThemeCommand
 from notebooks.errors import NotebooksError
+from notebooks.ignore_file import IgnoreFile
 from notebooks.main import main
 from notebooks.site import EXTENSION_PATH, Site
 from notebooks.yaml_document import YamlDocument
@@ -177,14 +178,26 @@ class LinksTest(SiteTestCase):
             "{target=_begin}",
         ):
             with self.subTest(block):
-                self.assertEqual(self.strip(f"[a](b){block} c\n").files["page.qmd"], "[a](b) c\n")
+                stripped = self.strip(f"[a](https://b.org){block} c\n").files["page.qmd"]
+                self.assertEqual(stripped, "[a](https://b.org) c\n")
+
+    def test_strips_links_with_parentheses_or_brackets_in_the_address(self):
+        for destination in ("https://b.org/x_(y)", "<https://b.org/x>", 'https://b.org "a (long) title"'):
+            with self.subTest(destination):
+                stripped = self.strip(f"[a]({destination}){{target=_blank}}\n").files["page.qmd"]
+                self.assertEqual(stripped, f"[a]({destination})\n")
+
+    def test_leaves_links_to_the_sites_own_files_alone(self):
+        for destination in ("reference/paper.pdf", "./apps/demo.html", "other.qmd#part", "#https:"):
+            with self.subTest(destination):
+                self.assertNotIn("page.qmd", self.strip(f"[a]({destination}){{target=_blank}}\n").files)
 
     def test_leaves_code_alone(self):
-        text = "`[a](b){target=_blank}`\n\n```markdown\n[a](b){target=_blank}\n```\n"
-        self.assertNotIn("page.qmd", self.strip(text).files)
+        link = "[a](https://b.org){target=_blank}"
+        self.assertNotIn("page.qmd", self.strip(f"`{link}`\n\n```markdown\n{link}\n```\n").files)
 
     def test_reports_mixed_attributes(self):
-        changes = self.strip("one\n[a](b){.button target=_blank}\n")
+        changes = self.strip("one\n[a](https://b.org){.button target=_blank}\n")
         self.assertNotIn("page.qmd", changes.files)
         self.assertIn("edit by hand: page.qmd:2 {.button target=_blank}", changes.notes)
 
@@ -318,7 +331,45 @@ class AuditTest(SiteTestCase):
         with contextlib.redirect_stdout(output):
             command.run(self.site, None)
         self.assertRegex(output.getvalue(), r"undefined classes: +local \(1 pages\)")
-        self.assertRegex(output.getvalue(), r"target= attributes: +1")
+        self.assertRegex(output.getvalue(), r"target= on web links: +1")
+
+    def test_says_when_it_cannot_check_the_classes(self):
+        self.site.file("styles.css").unlink()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            AuditCommand().run(self.site, None)
+        self.assertRegex(output.getvalue(), r"undefined classes: +not checked")
+
+
+class SitePublished(Site):
+    pages_build_type = "workflow"
+
+
+class UntrackTest(SiteTestCase):
+    def setUp(self):
+        super().setUp()
+        self.site = SitePublished(self.site.name, self.site.path, self.site.remote)
+
+    def test_refuses_while_pages_serves_the_docs_folder(self):
+        self.site.pages_build_type = "legacy"
+        with self.assertRaisesRegex(NotebooksError, "still serves the docs/ folder"):
+            self.changes(UntrackCommand())
+
+    def test_adds_only_the_missing_ignore_entries(self):
+        self.write(".gitignore", "# ours\n.DS_Store\nmine/\n")
+        text = self.changes(UntrackCommand()).files[".gitignore"]
+        self.assertTrue(text.startswith("# ours\n.DS_Store\nmine/\n\n"))
+        self.assertEqual(text.count(".DS_Store"), 1)
+        self.assertEqual(IgnoreFile(text).missing, [])
+
+    def test_keeps_the_pages_and_takes_them_out_of_git(self):
+        self.write("docs/index.html", "built")
+        self.commit()
+        self.changes(UntrackCommand()).apply()
+        self.assertFalse(self.site.tracks_docs)
+        self.assertTrue(self.site.file("docs/index.html").is_file())
+        self.commit()
+        self.assertTrue(self.changes(UntrackCommand()).is_empty)
 
 
 if __name__ == "__main__":
