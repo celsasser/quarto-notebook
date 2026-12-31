@@ -58,7 +58,7 @@ Show, selector by selector, what the extension changes in a site's look.
 1. Run `bin/notebooks update sps-622`: expect "up to date" or a version change, and no change to files the site owns.
 2. Run `bin/notebooks history` on a site that still tracks `docs/`: expect a refusal.
 
-## [~] feat(extension): Add the publishing workflow
+## [x] feat(extension): Add the publishing workflow
 A thin `publish.yml` that installs Quarto, runs `make -f qbld.mak site` and deploys to GitHub Pages. See `SPEC.md` › Workflow.
 
 ### Details
@@ -77,7 +77,7 @@ Show it only with a custom title. Beside a default title it would repeat the sam
 ### Test
 1. Open the example site's callouts page: expect "Definition" at the right of "Eigenvector", "Background" at the right of "Sine Waves", and nothing at the right of a default title.
 
-## [~] refactor(jrn-tech): Convert, publish and rewrite
+## [x] refactor(jrn-tech): Convert, publish and rewrite
 Take jrn-tech through every step in `SPEC.md` › Steps per site.
 
 ### Details
@@ -86,7 +86,7 @@ The two `.afphoto` logos stay in git, already shrunk. Pass each to `history` wit
 ### Test
 1. Run `bin/notebooks audit jrn-tech`: expect nothing left to do.
 2. Open the published site: expect the shared look and a build hash in the footer.
-3. Compare the size of a fresh clone with the 51 MB it had before: expect a clear reduction.
+3. Clone the repository fresh and run `du -sh .git`: expect about 17 MB, down from 69 MB.
 
 ## [ ] feat(sps-622): Publish through the workflow
 Switch sps-622 from its committed `docs/` to the workflow.

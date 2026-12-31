@@ -152,7 +152,7 @@ A command that edits a site prints a diff by default, and `--apply` writes the c
 - A new push cancels a build still in progress.
 - After a fresh clone, run `make -f qbld.mak site` before `mods`. There is no `docs/` yet, so `mods` would execute every page.
 
-Expected cost is zero (checked 2026-12-30). A Linux runner costs $0.006 per minute against a monthly allowance of $12 on Free or $18 on Pro, which is about 300 ten-minute builds on Pro. Public repos are free. Uploaded sites count toward artifact storage (500 MB on Free, 1 GB on Pro), so keep them for one day.
+Expected cost is zero (checked 2026-12-30). The first real run, on jrn-tech, took under a minute from push to live: 9 seconds to build seven pages, the rest to install Quarto and deploy. A Linux runner costs $0.006 per minute against a monthly allowance of $12 on Free or $18 on Pro, which is about 300 ten-minute builds on Pro. Public repos are free. Uploaded sites count toward artifact storage (500 MB on Free, 1 GB on Pro), so keep them for one day.
 
 ### Freeze
 
@@ -165,7 +165,7 @@ Expected cost is zero (checked 2026-12-30). A Linux runner costs $0.006 per minu
 
 - `_variables.yml` holds `version:`, and `index.qmd` shows it in the title. sps-622 is the model.
 - Sites that already have a version: sps-622, jrn-tech, language, llms, math, ucsd-appdsp. Sites that need one: sps-602, sps-606, sps-607, sps-624, ucsd-sigsys.
-- The sidebar footer shows the version and the build hash (short commit SHA) on every page. The workflow puts the hash in the `NOTEBOOK_BUILD` environment variable, which the footer reads with Quarto's `env` shortcode; a local build shows `dev`.
+- The sidebar footer shows the version and the build hash (short commit SHA) on every page, at the bottom of the window or below a longer menu. The workflow puts the hash in the `NOTEBOOK_BUILD` environment variable, which the footer reads with Quarto's `env` shortcode; a local build shows `dev`.
 
 ## Migration
 
