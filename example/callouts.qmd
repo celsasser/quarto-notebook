@@ -6,6 +6,14 @@ A callout is a div with one class. Most have a default title, and `data-label` r
 
 ## Default Titles
 
+::: {.algorithm}
+`.algorithm`
+:::
+
+::: {.analysis}
+`.analysis`
+:::
+
 ::: {.deep-thought}
 `.deep-thought`
 :::
@@ -20,6 +28,14 @@ A callout is a div with one class. Most have a default title, and `data-label` r
 
 ::: {.derivation}
 `.derivation`
+:::
+
+::: {.dive}
+`.dive`
+:::
+
+::: {.enlighten}
+`.enlighten`
 :::
 
 ::: {.example}
@@ -38,12 +54,24 @@ A callout is a div with one class. Most have a default title, and `data-label` r
 `.exploration`
 :::
 
+::: {.failure}
+`.failure`
+:::
+
 ::: {.formula}
 `.formula`
 :::
 
+::: {.gossip}
+`.gossip`
+:::
+
 ::: {.history}
 `.history`
+:::
+
+::: {.interpretation}
+`.interpretation`
 :::
 
 ::: {.oracle}
@@ -74,11 +102,23 @@ A callout is a div with one class. Most have a default title, and `data-label` r
 `.theorem`
 :::
 
+::: {.tldr}
+`.tldr`
+:::
+
 ::: {.todo}
 `.todo`
 :::
 
 ## No Default Title
+
+::: {.dialogue}
+I get it, but why do we need `.dialogue`? Because a page can use someone who interrupts, in handwriting that the extension brings along.
+:::
+
+::: {.quote data-label="Keith Richards"}
+`.quote`, with the speaker in `data-label`
+:::
 
 ::: {.note}
 `.note`
@@ -102,6 +142,10 @@ A box with its own title names its type in small print on the right. `data-kind`
 
 ::: {.definition data-label="Eigenvector"}
 `.definition` with `data-label="Eigenvector"`
+:::
+
+::: {.gossip data-label="Who Named It Lambda?"}
+`.gossip` with `data-label="Who Named It Lambda?"`, and the megaphone still at the end
 :::
 
 ::: {.note data-label="Remember"}

@@ -8,9 +8,9 @@ title: "Code and Diagrams"
 print("a highlighted source block")
 ```
 
-::: {.genericCode}
-`.genericCode`
-:::
+```{.generic-code}
+.generic-code, for text that is not in any language
+```
 
 ::: {.stdout}
 `.stdout`

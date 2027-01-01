@@ -7,7 +7,7 @@ from notebooks.errors import NotebooksError
 from notebooks.extension import Extension
 from notebooks.markdown import class_names
 from notebooks.style_compiler import StyleCompiler
-from notebooks.stylesheet import differences, selector_classes
+from notebooks.stylesheet import Stylesheet, differences, selector_classes
 
 REFERENCE_DEFAULT = "origin/main"
 
@@ -26,7 +26,8 @@ class CompareCommand(Command):
 
     def run(self, site, options):
         compiler = StyleCompiler(Extension.for_site(site), site.file("images"))
-        before = compiler.compile_site_css(self._css_before(site, options.reference))
+        css = self._css_before(site, options.reference)
+        before = compiler.compile_site_css(css)
         after = compiler.compile_extension(self._site_styles(site))
         used = set().union(*(class_names(text) for text in site.pages.values()))
         custom = compiler.compile_site_css("").class_names
@@ -36,7 +37,7 @@ class CompareCommand(Command):
             if options.all or not (selector_classes(change[0]) - custom - used)
         ]
         self._print(changes)
-        for statement in before.statements:
+        for statement in Stylesheet(css).statements:
             print(f"not compared: {' '.join(statement.split())[:60]}")
         return True
 

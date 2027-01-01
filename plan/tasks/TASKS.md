@@ -1,100 +1,141 @@
-# Milestone v0.2
-The CLI's conversion commands and the publishing workflow, proven on jrn-tech and sps-622. See `SPEC.md` › CLI and `SPEC.md` › Publishing.
+# Milestone v0.3
+The other nine sites, one at a time. Each goes through every step in `SPEC.md` › Steps per site, and is finished before the next one starts.
 
-## [x] feat(cli): Create the `notebooks` command
-A Python CLI that reads the site registry and runs a subcommand on one site or all of them. It prints a diff by default and writes only with `--apply`.
+A site is done when `bin/notebooks audit <site>` shows no `docs` in git, `freeze: auto` and no `target=` on web links, and its published pages show the shared look, the build hash and their real dates.
 
-### Details
-- The registry is `~/Develop/machine/etc/notebooks.toml`. `--registry` overrides it, which the tests rely on.
-- `--apply` refuses a site with uncommitted changes, so every conversion can be undone with git.
-
-### Test
-1. Run `bin/notebooks list`: expect the eleven sites with their paths.
-2. Run `bin/notebooks freeze jrn-tech` twice: expect the same diff both times and no change in the site's `git status`.
-3. With an uncommitted change in a site, run any subcommand with `--apply`: expect a refusal that names the site.
-
-## [x] feat(cli): Add `audit`
-Report what stands between a site and the shared setup. See `SPEC.md` › CLI for the list.
+## [x] refactor(llms): Convert, publish and rewrite
 
 ### Details
-Class names come from the compiled extension, not from its source, because loops generate most of them.
+- It has no styles of its own to settle, so it goes first.
+- Three `.afphoto` originals, already shrunk to 17 MB. Pass each to `history` with `--latest`.
 
 ### Test
-1. Run `bin/notebooks audit sps-622`: expect `freeze: auto`, no `docs` in git, no pages that skip the format, and "not checked" for undefined classes.
-2. Run `bin/notebooks audit math`: expect `enlighten` and `proof1` among the undefined classes.
-3. In a throwaway clone of jrn-tech, check out `54e3c39`, the last commit before its conversion, and audit it through a registry of its own (`--registry`): expect 28 `target=` attributes on web links and no freeze setting.
+1. Run `bin/notebooks audit llms`: expect the site to be done as described above.
+2. Open the published introduction page: expect the four boxes with a header bar and `v1.0` in the sidebar.
 
-## [x] feat(cli): Add `theme`, `freeze` and `links`
-The three commands that edit a site. See `SPEC.md` › CLI.
+## [ ] refactor(language): Convert, publish and rewrite
 
 ### Details
-- Comments and quoting in `_quarto.yml` have to survive.
-- A page that sets `format: html` in its own front matter skips the extension without a warning. `theme` has to change it to `notebook-html`.
-- `links` leaves a block that holds any attribute besides `target` and `rel`, and lists it.
-- `links` also covers links in `_variables.yml`, but not sidebar entries in `_quarto.yml`.
-- `links` leaves links to the site's own files alone. The extension opens only web links in a new tab, so a PDF or an app needs its `target`.
+- `lint.lua` is its own filter and stays in the site.
+- Its highlights change from light blue to the shared yellow.
+- `rust-in.qmd` has a broken Wikipedia link.
+- The repository becomes private. Check that its site still publishes.
 
 ### Test
-1. Run the test suite: expect all green.
-2. Run `bin/notebooks links llms`: expect no change to a link that starts with `reference/`.
-3. Run `bin/notebooks theme` on the clone at `54e3c39`: expect a diff that touches `_quarto.yml`, `styles.css`, `styles/site.scss` and `qbld.mak`, and nothing else in `_quarto.yml` than the format block.
+1. Run `bin/notebooks audit language`: expect the site to be done as described above.
+2. Render `latex.qmd`: expect the same lint warnings as before.
 
-## [x] feat(cli): Add `compare`
-Show, selector by selector, what the extension changes in a site's look.
-
-### Test
-1. Run `bin/notebooks compare` on the clone at `54e3c39`: expect a list of selectors with the old and new value of each property that differs.
-
-## [x] feat(cli): Add `publish` and `untrack`
-`publish` adds the workflow and the version footer. `untrack` takes `docs/` out of git once the workflow is live.
-
-### Test
-1. Run `bin/notebooks untrack` on a site whose Pages source is still the `docs/` folder: expect a refusal.
-
-## [x] feat(cli): Add `update` and `history`
-`update` refreshes the extension in one site or all. `history` runs the rewrite in `SPEC.md` › History rewrite.
+## [ ] refactor(ucsd-sigsys): Convert, publish and rewrite
 
 ### Details
-`history` never pushes. It works in a fresh clone and prints the force-push commands for the owner to run.
+- GitHub has an old branch, `copilot/sub-pr-14`, that keeps the old history alive. Delete it with the command `history` prints.
+- `b-course.qmd` and `graphs.qmd` set their own format, so `theme` changes them and their code runs again.
 
 ### Test
-1. Run `bin/notebooks update sps-622`: expect "up to date" or a version change, and no change to files the site owns.
-2. Run `bin/notebooks history` on a site that still tracks `docs/`: expect a refusal.
+1. Run `bin/notebooks audit ucsd-sigsys`: expect the site to be done as described above.
 
-## [x] feat(extension): Add the publishing workflow
-A thin `publish.yml` that installs Quarto, runs `make -f qbld.mak site` and deploys to GitHub Pages. See `SPEC.md` › Workflow.
+## [ ] refactor(ucsd-appdsp): Convert, publish and rewrite
 
 ### Details
-Quarto cannot build a page that has code and no current frozen result without Python or R. That failure is wanted; do not install either.
+- The version is `0.10`.
+- `glossary.qmd` has two broken Wikipedia links.
 
 ### Test
-1. Push to `main` in a site that uses it: expect the published page to show the short hash of that commit in the sidebar footer.
-2. Render locally: expect `dev` in place of the hash.
-3. Open a published page that has not changed for a while: expect the date of its last commit, not of the last publish.
+1. Run `bin/notebooks audit ucsd-appdsp`: expect the site to be done as described above.
+2. Open a page with a link to a PDF in `reference/`: expect it to open in its own tab.
 
-## [x] feat(styles): Name a callout's type beside a custom title
-jrn-tech and llms show the type of a callout, such as "Explanation", in small print on the right. Move that into the extension.
+## [ ] refactor(math): Convert, publish and rewrite
 
 ### Details
-Show it only with a custom title. Beside a default title it would repeat the same word.
+- `proof1` becomes `proof-ce` on 31 pages, and proofs change from cream to gray, like theorems.
+- It sets `freeze: false` on purpose and has to change to `auto`. The first full render runs all of its code, in Python and R.
+- It does not set `page-layout`, so its pages become wider.
 
 ### Test
-1. Open the example site's callouts page: expect "Definition" at the right of "Eigenvector", "Background" at the right of "Sine Waves", and nothing at the right of a default title.
+1. Run `bin/notebooks audit math`: expect the site to be done as described above.
+2. Open three pages with proofs: expect one look for all of them.
 
-## [x] refactor(jrn-tech): Convert, publish and rewrite
-Take jrn-tech through every step in `SPEC.md` › Steps per site.
+## [ ] refactor(sps-624): Convert, publish and rewrite
 
 ### Details
-The two `.afphoto` logos stay in git, already shrunk. Pass each to `history` with `--latest`, or the old versions stay in the history.
+- R only. It has no version and does not set `page-layout`.
+- `rg-nlinear.qmd` overrides the site's `toc-expand` and has to keep doing so.
 
 ### Test
-1. Run `bin/notebooks audit jrn-tech`: expect nothing left to do.
-2. Open the published site: expect the shared look and a build hash in the footer.
-3. Clone the repository fresh and run `du -sh .git`: expect about 17 MB, down from 69 MB.
+1. Run `bin/notebooks audit sps-624`: expect the site to be done as described above.
 
-## [x] feat(sps-622): Publish through the workflow
-Switch sps-622 from its committed `docs/` to the workflow.
+## [ ] refactor(sps-607): Convert, publish and rewrite
+
+### Details
+- R only. It has no version and does not set `page-layout`.
+- It has two stashes. `history` refuses until they are applied or dropped.
 
 ### Test
-1. Push to `main`: expect the workflow to finish without executing code. Note the build time in `SPEC.md` › Workflow.
-2. Run `git ls-files docs`: expect no output.
+1. Run `bin/notebooks audit sps-607`: expect the site to be done as described above.
+
+## [ ] refactor(sps-606): Convert, publish and rewrite
+
+### Details
+- 387 hand-written link attributes, the most of any site.
+- R and Python. It has no version and does not set `page-layout`.
+- `glossary.qmd` has a broken Wikipedia link.
+
+### Test
+1. Run `bin/notebooks audit sps-606`: expect the site to be done as described above.
+
+## [ ] refactor(sps-602): Convert, publish and rewrite
+
+### Details
+- It has no version and does not set `page-layout`.
+- It has one stash. `history` refuses until it is applied or dropped.
+
+### Test
+1. Run `bin/notebooks audit sps-602`: expect the site to be done as described above.
+
+## [ ] fix(links): Repair broken links and restore two figures
+Every site but sps-624 has broken local links: ucsd-appdsp 64, ucsd-sigsys 34, sps-602 8, sps-607 5, math 3, language 3, sps-606 2. Fix each site's while converting it.
+
+### Details
+- `make -f qbld.mak links` lists them after a render. Most point at a heading whose name differs, often only in capitals.
+- math, ucsd-appdsp and sps-606 each lack two figures, the residual histograms and the R² scatterplots. sps-622 has both, as `images/acc-01.png` and `images/acc-02.png`. Copy them in under the names each page uses: `error-00.png` and `error-01.png`, or `accuracy-rmse-residuals.png` and `accuracy-r-squared-fit.png` in sps-606.
+- ucsd-appdsp also lacks `images/dconv-fig-3-6.png`. Its original has not been found.
+
+### Test
+1. In each site, run `make -f qbld.mak links` after a full render: expect no broken links and exit code 0.
+
+## [~] refactor(styles): Settle the list of styles
+Give every style that a page uses one home: the extension, or its own site. Extension 0.3.0 has the shared ones. Rename the rest while converting each site, before `theme`.
+
+### Details
+Added to the extension: `algorithm`, `analysis`, `dialogue`, `dive`, `enlighten`, `failure`, `gossip`, `image-border`, `interpretation`, `quote`, `tldr`. The handwriting font of `oracle` and `dialogue` is embedded, because it was only installed on one machine.
+
+| Old name | New name | Sites |
+|---|---|---|
+| `brat` | `dialogue` | sps-602, sps-624 |
+| `generic-code-block`, `genericCode` | `generic-code` | sps-602, sps-622 |
+| `h-hi`, `h-md`, `h-lo` | `hl-blue`, `hl-green`, `hl-yellow` | ucsd-appdsp |
+| `highlight-h5`, `highlight-r` | `highlight` | ucsd-appdsp, sps-606 |
+| `hl-default-l`, `hl-default-d` | `hl-default` | language |
+| `outline-image` | `image-border` | ucsd-appdsp |
+| `panel-h2` to `panel-h6` | `panel-hd` | math, ucsd-appdsp, ucsd-sigsys |
+| `proof1` | `proof-ce` | math |
+| `reminder` | `note` with `data-label="Reminder 💡"` | language |
+| `see-more-nude` | `see-more` | sps-606 |
+| `subsection`, `u-subheading` | `subheading` | ucsd-appdsp, language |
+
+Staying in their own site: `centerH-700w` and `important` (ucsd-appdsp), `rounded-28pt` (language), `table-250px` and `table-500px` (math).
+
+### Test
+1. Open the example site's callouts page: expect a box for every name added above.
+2. Open it on a machine without the font installed: expect `.oracle` and `.dialogue` in handwriting.
+3. Search the pages of every converted site for an old name: expect no results.
+
+## [ ] fix(links): Repair four Wikipedia links
+The `{target=_blank}` block sits inside the link's address, before the closing `)`, so the link opens a page that does not exist. Delete the block. `links` cannot do it, because it looks for a block after the link.
+
+- sps-606, `glossary.qmd`: `Moment_(mathematics)`
+- ucsd-appdsp, `glossary.qmd`: `Flip-flop_(electronics)` and `Normalized_frequency_(signal_processing)`
+- language, `rust-in.qmd`: `Function_(computer_programming)`
+
+### Test
+1. Click each link after its site is rendered: expect the Wikipedia article.

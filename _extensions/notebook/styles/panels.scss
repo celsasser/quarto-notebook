@@ -1,48 +1,37 @@
 /************************
- * panels: boxes with a solid header bar, sized to match heading levels
+ * panels: a box with a solid header bar
  ************************/
 
 /*-- scss:rules --*/
-$panels: (
-   hd: (title-size: 1.15em, margin-top: 1.2em, padding-top: 2.2em),
-   h2: (title-size: 1.9em, margin-top: 2em, padding-top: 3.4em),
-   h3: (title-size: 1.6em, margin-top: 1.7em, padding-top: 2.9em),
-   h4: (title-size: 1.315em, margin-top: 1.5em, padding-top: 2.3em),
-   h5: (title-size: 1.15em, margin-top: 1.2em, padding-top: 2.2em),
-   h6: (title-size: 1em, margin-top: null, padding-top: 2.0em),
-);
+.panel-hd {
+   @include box;
+   font-size: 1em;
+   margin-top: 1.2em;
+   padding-top: 2.2em;
+   position: relative;
+}
 
-@each $level, $sizes in $panels {
-   .panel-#{$level} {
-      @include box;
-      font-size: 1em;
-      margin-top: map.get($sizes, margin-top);
-      padding-top: map.get($sizes, padding-top);
-      position: relative;
-   }
+.panel-hd::before {
+   @include box-title;
+   background-color: $panel-header-background;
+   border-top-left-radius: 8px;
+   border-top-right-radius: 8px;
+   border-bottom: 1px solid $panel-header-border-color;
+   box-sizing: border-box;
+   content: attr(data-label);
+   font-size: 1.15em;
+   height: 1.5em;
+   position: absolute;
+   padding-left: 8px;
+   top: 0;
+   right: 0;
+   width: 100%;
+}
 
-   .panel-#{$level}::before {
-      @include box-title;
-      background-color: $panel-header-background;
-      border-top-left-radius: 8px;
-      border-top-right-radius: 8px;
-      border-bottom: 1px solid $panel-header-border-color;
-      box-sizing: border-box;
-      content: attr(data-label);
-      font-size: map.get($sizes, title-size);
-      height: 1.5em;
-      position: absolute;
-      padding-left: 8px;
-      top: 0;
-      right: 0;
-      width: 100%;
-   }
+div.panel-hd:has(> table:first-child) {
+   padding-top: 1.75em;
+}
 
-   div.panel-#{$level}:has(> table:first-child) {
-      padding-top: 1.75em;
-   }
-
-   .panel-#{$level} table.table {
-      border-top: none;
-   }
+.panel-hd table.table {
+   border-top: none;
 }

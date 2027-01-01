@@ -11,25 +11,35 @@
 
 /*-- scss:rules --*/
 $callouts: (
+   algorithm: (label: "Algorithm", background-color: $box-background-gray, font-size: 1em),
+   analysis: (label: "Analysis", background-color: $box-background-mint),
    deep-thought: (label: "Thinking 💡", background-color: $box-background-pink),
    definition: (label: "Definition", background-color: $box-background-cream),
    definitions: (label: "Definitions", background-color: $box-background-cream),
    derivation: (label: "Derivation", background-color: $box-background-pink),
+   dialogue: (font-family: $font-handwriting, font-size: 1.16em, word-spacing: 0.125em),
+   dive: (label: "Dive", background-color: $box-background-cream),
+   enlighten: (label: "Enlighten", background-color: $box-background-cream),
    example: (label: "Example", background-color: $box-background-cream),
    examples: (label: "Examples", background-color: $box-background-cream),
    explanation: (label: "Explanation", background-color: $box-background-mint),
    exploration: (label: "Exploration", background-color: $box-background-mint),
+   failure: (label: "Failure", background-color: $box-background-pink),
    formula: (label: "Formula", background-color: $box-background-cream),
+   gossip: (label: "Gossip", background-color: $box-background-pink),
    history: (label: "History", background-color: $box-background-mint),
+   interpretation: (label: "Interpretation", background-color: $box-background-cream),
    note: (background-color: $box-background-mint),
-   oracle: (label: "Oracle", background-color: $box-background-mint, font-family: ("Delicious Handrawn", Times, serif), font-size: 1.16em, color: #777, word-spacing: 0.125em),
+   oracle: (label: "Oracle", background-color: $box-background-mint, font-family: $font-handwriting, font-size: 1.16em, color: #777, word-spacing: 0.125em),
    panel: (background-color: $box-background-cream, font-size: 1em),
    proof-ce: (label: "Proof", background-color: $box-background-gray, border-color: #949494, border-width: 2px, font-size: 1em),
+   quote: (background-color: $box-background-mint),
    scrollable-panel: (background-color: $box-background-cream, border: 2pt solid rgb(189, 181, 169), border-right-width: 1pt, max-height: 16em, overflow-y: auto, padding-top: 0),
    shouting: (label: "Hear Ye, Hear Ye", background-color: $box-background-pink),
    solution-ce: (label: "Solution", background-color: $box-background-mint),
    sneak-peek: (label: "Sneak Peek", background-color: $box-background-cream),
    theorem: (label: "Theorem", background-color: $box-background-gray, border-color: #c4c4c4, border-width: 2px, font-size: 1em),
+   tldr: (label: "TLDR", background-color: $box-background-cream),
    todo: (label: "TODO", background-color: #fef7fa, border: 1.5px solid rgb(255, 30, 135)),
 );
 
@@ -55,15 +65,21 @@ $callouts: (
 }
 
 $callout-kinds: (
+   algorithm: "Algorithm",
+   analysis: "Analysis",
    definition: "Definition",
    definitions: "Definitions",
    derivation: "Derivation",
+   dive: "Dive",
+   enlighten: "Enlighten",
    example: "Example",
    examples: "Examples",
    explanation: "Explanation",
    exploration: "Exploration",
+   failure: "Failure",
    formula: "Formula",
    history: "History",
+   interpretation: "Interpretation",
    note: "Note",
    proof-ce: "Proof",
    solution-ce: "Solution",
@@ -92,6 +108,15 @@ $callout-kinds: (
    .#{$name}[data-label][data-kind]::after {
       content: attr(data-kind);
    }
+}
+
+.gossip::before {
+   background-image: $image-megaphone;
+   background-position: right center;
+   background-repeat: no-repeat;
+   background-size: 1.3em;
+   padding-right: 1.6em;
+   width: fit-content;
 }
 
 .highlight {

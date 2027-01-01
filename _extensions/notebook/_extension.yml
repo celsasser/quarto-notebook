@@ -1,6 +1,6 @@
 title: Notebook
 author: Curtis Elsasser
-version: 0.2.2
+version: 0.3.0
 quarto-required: ">=1.9.0"
 contributes:
   formats:
@@ -19,6 +19,7 @@ contributes:
       theme:
         - cosmo
         - styles/settings.scss
+        - styles/embedded-fonts.scss
         - styles/embedded-images.scss
         - styles/base.scss
         - styles/chrome.scss
