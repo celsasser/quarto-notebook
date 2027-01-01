@@ -61,3 +61,7 @@ title: "Utility Classes"
 ::: {.centered-text-lg}
 `.centered-text-lg`
 :::
+
+## Images
+
+![An image with `.image-border`](images/tile.svg){.image-border width=3in}

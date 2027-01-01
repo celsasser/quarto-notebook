@@ -19,6 +19,7 @@ contributes:
       theme:
         - cosmo
         - styles/settings.scss
+        - styles/embedded-fonts.scss
         - styles/embedded-images.scss
         - styles/base.scss
         - styles/chrome.scss

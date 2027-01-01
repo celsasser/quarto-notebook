@@ -1,5 +1,5 @@
 /************************
- * utility classes: highlights, indentation, alignment, and links
+ * utility classes: highlights, indentation, alignment, images, and links
  ************************/
 
 /*-- scss:rules --*/
@@ -50,6 +50,11 @@ $centered-text-sizes: (
       font-size: $size;
       text-align: center;
    }
+}
+
+img.image-border,
+.image-border img {
+   border: 2px solid #999;
 }
 
 a.disable-link {

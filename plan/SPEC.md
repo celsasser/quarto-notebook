@@ -34,6 +34,7 @@ _extensions/notebook/
   _extension.yml        # html format: theme layers, filter, tooltips, link options
   styles/
     settings.scss       # default value of every per-site setting
+    embedded-fonts.scss
     embedded-images.scss
     base.scss
     chrome.scss         # sidebar, tooltips, mermaid, code output
@@ -61,7 +62,7 @@ A site selects it with `format: notebook-html`. It requires Quarto 1.9 or later.
 - The source is sps-622's `styles/`. Its `site.scss` holds shared rules, so it becomes `chrome.scss`, with the hard-coded sidebar-title values moved to `settings.scss`.
 - `settings.scss` is new. sps-622 has no `!default` variables today.
 - A callout with a custom title (`data-label`) names its type in small print on the right, such as "Explanation". It is left out when the title is the default, where it would only repeat it. `data-kind` replaces the name.
-- Images are embedded as data in `embedded-images.scss`. Quarto resolves a stylesheet `url()` against the site's root, never the extension, and the render fails if the file is missing.
+- Fonts and images are embedded as data, in `embedded-fonts.scss` and `embedded-images.scss`. Keep each font's license in `licenses/`. Quarto resolves a stylesheet `url()` against the site's root, never the extension, and the render fails if the file is missing.
 - Do not name a layer after a Bootstrap partial (`utilities`, `helpers`, `variables`, `mixins`, `images`, ...). Bootstrap's `@import` picks it up instead of its own. The build then fails or, worse, succeeds with rules missing.
 
 ### Per-site settings

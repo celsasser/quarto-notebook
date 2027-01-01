@@ -2,27 +2,7 @@
 title: "Panels"
 ---
 
-A panel is a box with a solid header bar. The title always comes from `data-label`, and its size matches a heading level.
-
-::: {.panel-h2 data-label="Panel H2"}
-`.panel-h2`
-:::
-
-::: {.panel-h3 data-label="Panel H3"}
-`.panel-h3`
-:::
-
-::: {.panel-h4 data-label="Panel H4"}
-`.panel-h4`
-:::
-
-::: {.panel-h5 data-label="Panel H5"}
-`.panel-h5`
-:::
-
-::: {.panel-h6 data-label="Panel H6"}
-`.panel-h6`
-:::
+A panel is a box with a solid header bar. Its title always comes from `data-label`.
 
 ::: {.panel-hd data-label="Panel HD"}
 `.panel-hd`
@@ -30,7 +10,7 @@ A panel is a box with a solid header bar. The title always comes from `data-labe
 
 ## Starting with a Table
 
-::: {.panel-h4 data-label="Table First"}
+::: {.panel-hd data-label="Table First"}
 | Column | Meaning |
 |---|---|
 | One | The table sits directly under the header bar |
